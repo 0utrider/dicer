@@ -84,12 +84,16 @@ export function materialSettingsOf(a) {
 
 const V1_OUTLINE = 0.8;
 const outlineWidthOf = (w) => Math.round((w / V1_OUTLINE) * 10) / 10;
+export const BOLD_WIDTH = 0.6;
+export const boldWidthOf = (weight) =>
+  typeof weight === 'number' && weight > 0 ? Math.round(weight * BOLD_WIDTH * 10) / 10 : 0;
 
 export function dsnLook(a) {
   const readable = readableNumbers(a);
   const hollow = a.numbers.fill === 'outline';
   const lined = !!a.numbers.outline && a.numbers.outlineWidth > 0;
-  const width = !hollow && lined ? outlineWidthOf(a.numbers.outlineWidth) : 1;
+  const bold = hollow || lined || a.body.type === 'resin' ? 0 : boldWidthOf(a.numbers.weight);
+  const width = !hollow && lined ? outlineWidthOf(a.numbers.outlineWidth) : bold > 0 ? bold : 1;
   const ink = labelInkOf(a.numbers.fill);
   const fontScale = fontScaleOf(a.numbers.size);
   return {
@@ -107,7 +111,9 @@ export function dsnLook(a) {
         ? a.numbers.outline
         : a.body.type === 'resin'
           ? a.body.color2
-          : 'none',
+          : bold > 0
+            ? readable.fill
+            : 'none',
     ...(width === 1 ? {} : { outlineWidth: width }),
     ...(ink ? { labelInk: ink } : {}),
     ...(ink === 'glowing' ? { labelInkSettings: { strength: a.numbers.inkGlow ?? 1 } } : {}),

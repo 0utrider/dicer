@@ -21,7 +21,7 @@ describe('v2 themes as DsN looks (DsN 5.9)', () => {
       for (const part of Object.values(dsnAppearance(t))) {
         expect(
           Object.keys(part)
-            .filter((k) => !['labelInk', 'labelInkSettings', 'fontScale'].includes(k))
+            .filter((k) => !['labelInk', 'labelInkSettings', 'fontScale', 'outlineWidth'].includes(k))
             .sort(),
         ).toEqual([
           'colorset',
@@ -363,5 +363,32 @@ describe('v2 number size and pip, coin dice', () => {
     expect(coin.labels).toEqual(coinLabels({ coin: 'heads-tails' }));
     expect(pips.font).toMatch(/Dicer Icons$/);
     expect(ids.some((id) => id.startsWith('dicer-pips-'))).toBe(true);
+  });
+});
+
+describe('v2 bold numbers', () => {
+  const base = () =>
+    structuredClone(BUILTIN_THEMES.find((t) => t.appearance.body.type !== 'resin').appearance);
+
+  it('thickens the numbers with an outline in their own colour, by the theme`s weight', () => {
+    const a = base();
+    a.numbers.weight = 1;
+    delete a.numbers.outline;
+    a.numbers.fill = 'paint';
+    const look = dsnLook(a);
+    expect(look.outlineColor).toBe(look.labelColor);
+    expect(look.outlineWidth).toBe(0.6);
+  });
+
+  it('keeps thin numbers as they are, and leaves an outlined theme`s outline alone', () => {
+    const a = base();
+    a.numbers.weight = -0.5;
+    delete a.numbers.outline;
+    a.numbers.fill = 'paint';
+    expect(dsnLook(a).outlineColor).toBe('none');
+    a.numbers.weight = 1;
+    a.numbers.outline = '#000000';
+    a.numbers.outlineWidth = 0.8;
+    expect(dsnLook(a).outlineColor).toBe('#000000');
   });
 });
