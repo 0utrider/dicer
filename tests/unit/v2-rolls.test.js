@@ -50,7 +50,10 @@ describe('v2 dice in player colours', () => {
   it('colours a player`s dice in their colour when the world asks for it', () => {
     const d = die();
     dressRoll(null, { roll: rollOf(d), user: { color: '#3366FF' } }, { playerColours: true });
-    expect(d.options.appearance).toEqual({ background: '#3366ff', edge: '#3366ff' });
+    expect(d.options.appearance).toEqual({
+      background: '#3366ff',
+      edge: '#3366ff',
+    });
   });
 
   it('keeps dice that name their own look, damage dice, and everything when the switch is off', () => {

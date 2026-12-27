@@ -421,3 +421,16 @@ describe('v2 a scene picked beside an effect', () => {
     expect(celebrationsFor(t, 'd20', 20)).toHaveLength(1);
   });
 });
+
+describe('v2 a die in its player`s colour', () => {
+  it('keeps its theme, and so its celebrations, when only its body colour changed', () => {
+    const box = board();
+    const idx = themeIndex();
+    const gold = dsnAppearance(theme('gold-polished')).global;
+    const users = [{ color: { css: '#284BCC' } }];
+    const blue = { ...gold, diceColor: '#284bcc' };
+    expect(themeOf(dieOf(box, blue), 'd20', idx, users)?.id).toBe('gold-polished');
+    expect(themeOf(dieOf(box, blue), 'd20', idx, [])).toBeNull();
+    expect(themeOf(dieOf(box, { ...blue, labelColor: '#123456' }), 'd20', idx, users)).toBeNull();
+  });
+});

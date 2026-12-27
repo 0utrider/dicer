@@ -56,6 +56,9 @@ export function lookKey({ material, materialSettings, dice, label }) {
 
 const RULE_TYPES = Object.freeze({ dc: 'd2' });
 
+const looseKey = (material, materialSettings, label) =>
+  `tinted:${lookKey({ material, materialSettings, dice: '', label })}`;
+
 /** The themes by look. Several can share one: a damage set and its copy with other sounds. */
 export function themeIndex(themes = tableThemes()) {
   const index = new Map();
@@ -67,9 +70,12 @@ export function themeIndex(themes = tableThemes()) {
       dice: look.diceColor,
       label: look.labelColor,
     });
-    const list = index.get(key) ?? [];
-    list.push({ theme, type, appearance: a });
-    index.set(key, list);
+    const entry = { theme, type, appearance: a };
+    for (const k of [key, looseKey(look.material, look.materialSettings, look.labelColor)]) {
+      const list = index.get(k) ?? [];
+      list.push(entry);
+      index.set(k, list);
+    }
   };
   for (const theme of themes) {
     add(theme, theme.appearance, null);
@@ -89,7 +95,14 @@ export function createThemeFinder(themes = tableThemes) {
   };
 }
 
-function entryOf(dice, type, index) {
+const playerColours = (users) =>
+  new Set(
+    [...(typeof users?.[Symbol.iterator] === 'function' ? users : [])].map((u) =>
+      String(u?.color?.css ?? u?.color ?? '').toLowerCase(),
+    ),
+  );
+
+function entryOf(dice, type, index, users = globalThis.game?.users) {
   const a = dice?.die?.appearance;
   if (!a?.material) return null;
   const key = lookKey({
@@ -98,7 +111,12 @@ function entryOf(dice, type, index) {
     dice: a.background,
     label: a.foreground,
   });
-  const entries = (index.get(key) ?? []).filter(
+  const exact = index.get(key);
+  const tinted = playerColours(users).has(String(a.background ?? '').toLowerCase())
+    ? index.get(looseKey(a.material, a.materialSettings, a.foreground))
+    : null;
+  const found = exact?.length ? exact : tinted;
+  const entries = (found ?? []).filter(
     (e) => e.type === type || (e.type === null && !e.theme.perType?.[type]),
   );
   const damage = damageThemeId(dice.die.role);
@@ -111,7 +129,8 @@ function entryOf(dice, type, index) {
   );
 }
 
-export const themeOf = (dice, type, index) => entryOf(dice, type, index)?.theme ?? null;
+export const themeOf = (dice, type, index, users) =>
+  entryOf(dice, type, index, users)?.theme ?? null;
 
 export function sceneBeside(effect) {
   if (!effect || isScene(effect.id) || !isScene(effect.scene)) return null;
