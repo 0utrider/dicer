@@ -37,6 +37,7 @@ import {
 } from './themes/choice.js';
 import { dsnAppearance } from './themes/dsn-look.js';
 import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
+import { registerDuality } from './themes/duality.js';
 import { registerIconSystems } from './themes/icons.js';
 import { themeById } from './themes/library.js';
 import { carryThemes } from './themes/migrate.js';
@@ -76,6 +77,11 @@ export function onDiceSoNiceReady(dice3d) {
     registerEffects(dice3d, DiceSFX);
   } catch (err) {
     console.error('dicer: cannot register the effects', err);
+  }
+  try {
+    registerDuality(dice3d, DiceSFX);
+  } catch (err) {
+    console.error('dicer: cannot register the duality dice', err);
   }
 }
 

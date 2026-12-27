@@ -128,7 +128,8 @@ export function effectClass(DiceSFX, mod, name) {
       this.stage = stageOf(this.box);
       const die = v1Die(this.dicemesh, this.stage, { real: Object.hasOwn(DIE_EFFECTS, mod.id) });
       try {
-        this.handle = mod.start(effectContext(this, mod, this.stage, die));
+        const color = typeof this.options?.color === 'string' ? { color: this.options.color } : {};
+        this.handle = mod.start(effectContext(this, mod, this.stage, die, color));
       } catch (err) {
         console.warn(`dicer: effect "${mod.id}" failed to start`, err);
         this.handle = null;

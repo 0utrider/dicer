@@ -128,6 +128,21 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     expect(damageTypeOf(dieMesh(box))).toBeNull();
   });
 
+  it('draws an effect in the colour its special effect line names', async () => {
+    const box = board();
+    let ctx = null;
+    const mod = {
+      id: 'tinted',
+      defaults: { color: '#ff0000' },
+      start: (c) => ((ctx = c), { update: () => true }),
+    };
+    const Cls = effectClass(DiceSFX, mod, 'Tinted');
+    await new Cls(box, dieMesh(box), { color: '#8b3cff' }).play();
+    expect(ctx.color.getHexString()).toBe('8b3cff');
+    await new Cls(box, dieMesh(box), { color: 7 }).play();
+    expect(ctx.color.getHexString()).toBe('ff0000');
+  });
+
   it('runs a v1 effect module from play to its end, then stops it once', async () => {
     const box = board();
     const mesh = dieMesh(box);
