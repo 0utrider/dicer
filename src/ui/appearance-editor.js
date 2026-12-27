@@ -91,6 +91,7 @@ const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 
 /** The preview dice: the per-type looks plus the coin, which only previews (it wears the default look). */
 const PREVIEW_DICE = [...DIE_TYPES, 'd2', 'dc', 'df'];
+const FOCUS_DICE = { 'numbers.pips': 'd6', 'numbers.coin': 'd2', 'numbers.critIcon': 'd20', 'numbers.fumbleIcon': 'd20' };
 /** Die types a look can give face images (d100: its tens die; dc: the coin; df: the Fate die). */
 const FACE_DICE = ['d2', 'd4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100', 'dc', 'df'];
 /** A die type's face slots, {value: the faces key, label}; a relabelled die by what it shows. */
@@ -244,6 +245,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
   #forms; // { default: form, d20?: form, ... }
   #editing = 'default'; // the look being edited: 'default' or a die type with its own look
   #dieType = 'd20'; // the previewed die type
+  #face = null; // the face the preview turns up, when a choice shows on one face (the fumble icon on the 1)
   #extras; // the sound / celebration part of the old simple form
   #open = new Set(['body', 'inside', 'numbers', 'edges', 'glow']);
   #fontFailed = null; // the font id whose atlas could not be made
@@ -357,10 +359,11 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
       hasPreview: Boolean(this.#context().atlas),
       previewHint: services.previewHint ?? '',
       dsn: services.engine === 'dsn',
+      weightDead: services.engine === 'dsn' && form.body.type === 'resin', // a resin's numbers keep their own rim
       dice: PREVIEW_DICE.map((type) => ({ type, active: type === this.#dieType, overridden: overridden(type) })),
       bodyTypes: active(BODY_TYPES, form.body.type, 'DICER.Appearance.BodyType.'),
       bodyPresets: active(BODY_PRESET_LISTS[form.body.type] ?? [], form.body.preset, 'DICER.Appearance.Preset.'),
-      finishes: active(FINISHES, form.body.finish, 'DICER.Appearance.Finish.'),
+      finishes: active(services.finishes ?? FINISHES, (services.finishes ?? FINISHES).includes(form.body.finish) ? form.body.finish : (services.finishes ?? FINISHES)[0], 'DICER.Appearance.Finish.'),
       insideTypes: active(INTERIOR_TYPES, form.interior.type, 'DICER.Appearance.InsideType.', INSIDE_ICONS),
       inclusions: active(INCLUSION_LIST, form.interior.inclusion, 'DICER.Appearance.Inclusion.', INCLUSION_ICONS),
       extraKinds: active(EXTRA_LIST, form.interior.extra, 'DICER.Appearance.Extra.', EXTRA_ICONS),
@@ -544,7 +547,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** One debounced preview pass: the die shows the working theme. */
   #renderPreview(theme) {
-    this.#preview?.update?.(theme, this.#dieType);
+    this.#preview?.update?.(theme, this.#dieType, { face: this.#dieType === 'd20' ? this.#face : null });
     // the preview's own renderer warms nothing on the table: compile the look there for a Throw
     this.#tableWarm?.schedule(theme);
     // Fire and forget: a slow or failing font (up to the layer's timeout) must not hold the
@@ -622,6 +625,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     let path = el.name;
     let value = el.type === 'checkbox' ? el.checked : el.value;
+    if (path === 'numbers.depth' && el.type === 'checkbox') value = el.checked ? 1 : 0;
     if (el.dataset.colorFor) {
       path = el.dataset.colorFor;
       const text = this.element.querySelector(`input[name="${path}"]`);
@@ -635,6 +639,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
     }
     if (!path) return;
     this.#form = setField(this.#form, path, value);
+    if (this.#focusDie(path, value)) this.#paintDiceButtons();
     // a colour picked by hand turns its readability toggle off (setField): the box follows
     const keep = ['numbers.color', 'numbers.minContrast'].includes(path) && this.element.querySelector('input[name="numbers.contrast"]');
     if (keep) keep.checked = this.#form.numbers.contrast !== false;
@@ -669,8 +674,28 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
     const { field, value } = target.dataset;
     if (!field) return;
     this.#form = setField(this.#form, field, value);
+    this.#focusDie(field, value);
     this.#scheduler.schedule(this.#previewTheme());
     await this.render();
+  }
+
+  /** A choice seen on one die (pips, coin, crit / fumble icon) turns the preview to that die and face. */
+  #focusDie(path, value) {
+    this.#face = path === 'numbers.fumbleIcon' && value && value !== 'none' ? 1 : null;
+    const die = FOCUS_DICE[path];
+    if (!die || this.#editing !== 'default' || die === this.#dieType) return false;
+    if (path === 'numbers.pips' && !value) return false;
+    if (path === 'numbers.coin' && value === 'numbers') return false;
+    this.#dieType = die;
+    return true;
+  }
+
+  #paintDiceButtons() {
+    for (const b of this.element?.querySelectorAll('.dicer-ae-dice button') ?? []) {
+      const on = b.dataset.type === this.#dieType;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', String(on));
+    }
   }
 
   /** Rolls one of each die with the working look on the table (local only). */
@@ -775,11 +800,8 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
     const type = target.dataset.type;
     if (!PREVIEW_DICE.includes(type) || type === this.#dieType) return;
     this.#dieType = type;
-    for (const b of this.element.querySelectorAll('.dicer-ae-dice button')) {
-      const on = b.dataset.type === type;
-      b.classList.toggle('active', on);
-      b.setAttribute('aria-pressed', String(on));
-    }
+    this.#face = null;
+    this.#paintDiceButtons();
     this.#scheduler.schedule(this.#previewTheme());
     await this.#scheduler.flush();
     if (this.element?.querySelector('.dicer-ae-faces')) await this.render(); // its face slots

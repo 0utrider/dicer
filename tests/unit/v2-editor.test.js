@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { browserContext, removeTheme } from '../../src/v2/themes/browser.js';
 import { dsnAppearance, sizedRollLook } from '../../src/v2/themes/dsn-look.js';
-import { lookRoll, picturePreview, throwLook } from '../../src/v2/themes/editor.js';
+import { editorServices, lookRoll, lookSystems, picturePreview, throwLook } from '../../src/v2/themes/editor.js';
+import { iconSystemId } from '../../src/v2/themes/icons.js';
 
 class FakeRoll {
   constructor(formula) {
@@ -88,6 +89,46 @@ describe('v2 theme editor', () => {
     expect(renderDieImage.mock.calls[1][2]).toEqual({ size: 200 });
     handle.stop();
     expect(handle.active).toBe(false);
+  });
+
+  it('adds the dice systems of an unsaved look before its picture, and turns up the face asked for', async () => {
+    const renderDieImage = vi.fn(async () => 'data:x');
+    const systems = vi.fn();
+    const canvas = { width: 64, height: 64, getContext: () => ({ clearRect() {}, drawImage() {} }) };
+    const makeImage = () => {
+      const img = {};
+      Object.defineProperty(img, 'src', { set() { queueMicrotask(() => img.onload()); } });
+      return img;
+    };
+    const api = { renderDieImage };
+    const handle = picturePreview({ dice3d: () => api, fonts: async () => false, makeImage, systems })
+      .preview(canvas, theme, 'd20');
+    handle.update(theme, 'd20', { face: 1 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(systems).toHaveBeenCalledWith(theme, api);
+    expect(renderDieImage.mock.calls.at(-1)[2]).toEqual({ size: 64, face: 1 });
+  });
+
+  it('registers a crit and fumble pair no saved theme uses, once', () => {
+    const look = structuredClone(BUILTIN_THEMES[0]);
+    look.appearance.numbers = { ...look.appearance.numbers, icons: { crit: 'crown', fumble: 'broken-shield' }, font: 'sans' };
+    delete look.perType;
+    const added = [];
+    const dice3d = { addSystem: (s) => added.push(s.id), addDicePreset() {} };
+    class System {
+      constructor(id) {
+        this.id = id;
+      }
+    }
+    lookSystems(look, dice3d, System);
+    lookSystems(look, dice3d, System);
+    const id = iconSystemId({ crit: 'crown', fumble: 'broken-shield', font: 'sans', rounded: (look.appearance.edges?.radius ?? 0) > 0 });
+    expect(added.filter((x) => x === id)).toHaveLength(1);
+    expect(() => lookSystems(look, {})).not.toThrow();
+  });
+
+  it('offers only the metal finishes Dice So Nice draws', () => {
+    expect(editorServices().finishes).toEqual(['polished', 'mirror', 'patina', 'worn']);
   });
 });
 

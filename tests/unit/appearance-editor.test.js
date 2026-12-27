@@ -609,6 +609,35 @@ describe('the appearance editor', () => {
     el.dispatchEvent(new Event(evt, { bubbles: true }));
   };
 
+  it('on Dice So Nice: shows only what it draws, and turns the preview to the die a choice shows on', async () => {
+    mod.setEditorServices({ engine: 'dsn', finishes: ['polished', 'mirror', 'patina', 'worn'], thumbnailer: () => thumbs });
+    try {
+      const app = await open({ base: { id: 't', name: 'T', appearance: metal, perType: {}, rules: [] } });
+      const vals = (f) => [...app.element.querySelectorAll(`[data-field="${f}"]`)].map((e) => e.dataset.value);
+      expect(vals('body.finish')).toEqual(['polished', 'mirror', 'patina', 'worn']);
+      expect(vals('numbers.relief')).toEqual([]);
+      expect(q(app, '[name="fx.light"]')).toBeNull();
+      expect(q(app, '[name="numbers.depth"]').type).toBe('checkbox');
+      const depth = q(app, '[name="numbers.depth"]');
+      depth.checked = false;
+      depth.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(app.theme().appearance.numbers.depth).toBe(0);
+      const h = handles.at(-1);
+      await click(app, '[data-field="numbers.fumbleIcon"][data-value="skull"]');
+      await new Promise((r) => setTimeout(r, 200));
+      expect(h.update.mock.calls.at(-1).slice(1)).toEqual(['d20', { face: 1 }]);
+      await click(app, '[data-field="numbers.coin"][data-value="heads-tails"]');
+      await new Promise((r) => setTimeout(r, 200));
+      expect(handles.at(-1).update.mock.calls.at(-1)[1]).toBe('d2');
+      expect(q(app, '.dicer-ae-dice button.active').dataset.type).toBe('d2');
+      await click(app, '[data-field="body.type"][data-value="resin"]');
+      expect(q(app, '[name="numbers.weight"]')).toBeNull();
+      await app.close();
+    } finally {
+      mod.setEditorServices({});
+    }
+  });
+
   it('the numbers section renders relief, icon and font chips with their labels', async () => {
     const app = await open({ base: { id: 't', name: 'T', appearance: metal, perType: {}, rules: [] } });
     const labels = (sel) => [...app.element.querySelectorAll(sel)].map((e) => e.textContent.trim());
