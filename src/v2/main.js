@@ -25,7 +25,9 @@ import { registerLaunch } from './pets/launch.js';
 import { createPets, registerPets } from './pets/pets.js';
 import { openPetWindow, registerPetWindow } from './pets/window.js';
 import { registerQuality } from './quality/controller.js';
+import { openRollStats } from '../ui/roll-stats.js';
 import { registerSounds } from './sounds/register.js';
+import { registerRollStats, registerStatsSettings } from './stats/register.js';
 import { createVoices, registerVoiceSettings } from './sounds/voices.js';
 import { registerActorThemes } from './themes/actors.js';
 import { openThemeBrowser, refreshThemeBrowser, registerThemeBrowser } from './themes/browser.js';
@@ -128,6 +130,7 @@ const pets = registerPets(
 );
 registerActorThemes();
 registerLaunch();
+registerRollStats();
 const reactions = registerReactions(Hooks, createReactions());
 
 Hooks.once('init', () => {
@@ -137,6 +140,7 @@ Hooks.once('init', () => {
   registerThemeBrowser(game.settings, choice.use);
   registerPetWindow();
   registerVoiceSettings();
+  registerStatsSettings();
   const module = game.modules.get(MODULE);
   if (module)
     module.api = {
@@ -147,6 +151,7 @@ Hooks.once('init', () => {
       },
       playEffect: reactions.play,
       openPet: openPetWindow,
+      openStats: openRollStats,
       pets,
     };
 });
