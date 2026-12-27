@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.1
+
+- **The dice mode switch is back** on the chat dice bar. One click steps through how your rolls are made: rolled for you, typed in from your real dice (Foundry's manual entry, which needs the **Make Manual Rolls** permission), or thrown by hand (Dice So Nice's interactive throws, offered when the GM allows them). Dice on electronic dice such as Pixels stay on them. With the dice bar hidden, the button sits beside the chat's message modes. The GM can hide it with **Dice mode switch in chat**.
+- **Fixed: the number size of a theme was ignored.** Dice So Nice doesn't read the number size from a look, so the numbers were always at full size. Dicer now gives each die its size as the roll starts, for your own dice, a character's dice and the theme editor's **Throw**. The pictures in the editor and the theme browser still show full-size numbers.
+- **Fixed: the theme editor's Throw could glow.** The dice it threw took the number ink of your own Dice So Nice look, such as glow ink, wherever the edited look didn't name one. They now show only the edited look.
+
 ## 2.0.0
 
 **Dicer now runs on Dice So Nice, and needs version 7.0 or later.** Dicer 1 was its own dice engine and replaced Dice So Nice. Dicer 2 is an add-on for it: Dice So Nice throws and draws the dice, and Dicer brings its looks, effects, sounds and pets.

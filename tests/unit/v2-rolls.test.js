@@ -137,3 +137,15 @@ describe('v2 roll filters', () => {
     delete globalThis.game;
   });
 });
+
+describe('v2 player colours with a number size', () => {
+  it('colours a die that only carries its number size, and keeps the size', () => {
+    const sized = die({ appearance: { dieFontScale: 65 } });
+    dressRoll(null, { roll: rollOf(sized), user: { color: '#3366ff' } }, { playerColours: true });
+    expect(sized.options.appearance).toEqual({
+      dieFontScale: 65,
+      background: '#3366ff',
+      edge: '#3366ff',
+    });
+  });
+});

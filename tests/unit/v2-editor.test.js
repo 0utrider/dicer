@@ -1,8 +1,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { browserContext, removeTheme } from '../../src/v2/themes/browser.js';
-import { dsnAppearance } from '../../src/v2/themes/dsn-look.js';
-import { lookRoll, picturePreview, rollLook, throwLook } from '../../src/v2/themes/editor.js';
+import { dsnAppearance, sizedRollLook } from '../../src/v2/themes/dsn-look.js';
+import { lookRoll, picturePreview, throwLook } from '../../src/v2/themes/editor.js';
 
 class FakeRoll {
   constructor(formula) {
@@ -27,12 +27,29 @@ describe('v2 theme editor', () => {
     expect(roll.formula).toBe('1d4 + 1d6 + 1d8 + 1d10 + 1d12 + 1d20');
     const look = dsnAppearance(theme);
     const d20 = roll.dice.find((d) => d.faces === 20);
-    expect(d20.options.appearance).toEqual(rollLook({ ...look.global, ...look.d20, colorset: 'custom' }));
+    expect(d20.options.appearance).toEqual(
+      sizedRollLook({ ...look.global, ...look.d20, colorset: 'custom' }, 'd20'),
+    );
+    expect(d20.options.appearance.labelInk).toBeDefined();
     expect(d20.options.appearance.background).toBe(look.d20?.diceColor ?? look.global.diceColor);
     expect(d20.options.appearance).not.toHaveProperty('diceColor');
     expect([who, synced]).toEqual([user, false]);
     expect(await throwLook(theme, { game: {}, Roll: FakeRoll })).toBe(false);
     expect(lookRoll(theme, FakeRoll).roll.dice).toHaveLength(6);
+  });
+
+  it('throws the numbers at the size of the look, and never the ink of the player`s own dice', async () => {
+    const showForRoll = vi.fn();
+    const small = structuredClone(theme);
+    small.appearance.numbers = { ...small.appearance.numbers, size: 0.65 };
+    delete small.perType;
+    await throwLook(small, { game: { dice3d: { showForRoll }, user: {} }, Roll: FakeRoll });
+    const [roll] = showForRoll.mock.calls[0];
+    for (const die of roll.dice) {
+      expect(die.options.appearance.dieFontScale).toBe(65);
+      expect(die.options.appearance.fontScale.d20).toBe(1);
+      expect(typeof die.options.appearance.labelInk).toBe('string');
+    }
   });
 
   it('previews the edited look as a Dice So Nice picture, the latest edit winning', async () => {

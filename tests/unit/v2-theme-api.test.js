@@ -577,3 +577,47 @@ describe('v2 a theme the player wears is changed', () => {
     expect(w.user.getFlag(DSN, 'appearance').global.diceColor).toBe('#0000ff');
   });
 });
+
+describe('v2 number size on the table', () => {
+  const dice3d = {
+    DiceFactory: { detectRole: ({ options }) => (options.flavor ? 'fire' : 'basic') },
+  };
+  const d = (faces = 20, options = {}) => ({ faces, denomination: `d${faces}`, options });
+
+  it('gives each die the number size of the player`s look, which Dice So Nice does not read', () => {
+    const user = flagDoc('u1', {
+      [DSN]: {
+        appearance: {
+          global: { fontScale: { d20: 0.65, d6: 0.845 } },
+          d4: { fontScale: { d4: 1.2 } },
+        },
+      },
+    });
+    const dice = [d(20), d(6), d(4), d(8), d(20, { flavor: 'fire' }), d(20, { colorset: 'fire' })];
+    dressRoll(null, { roll: { dice }, user }, { dice3d });
+    expect(dice.map((x) => x.options.appearance?.dieFontScale ?? null)).toEqual([
+      65,
+      65,
+      120,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  it('leaves dice of a look at its usual size alone', () => {
+    const user = flagDoc('u1', { [DSN]: { appearance: { global: { diceColor: '#000000' } } } });
+    const die = d(20);
+    dressRoll(null, { roll: { dice: [die] }, user }, { dice3d });
+    expect(die.options.appearance).toBeUndefined();
+  });
+
+  it('sizes a character`s theme for every die, d4 included', () => {
+    const actor = flagDoc('a1', {
+      [DSN]: { appearance: { global: { fontScale: { d4: 0.5, d20: 0.5 } } } },
+    });
+    const dice = [d(20), d(4)];
+    dressRoll('m1', { roll: { dice }, user: null }, { dice3d, actorOf: () => actor });
+    expect(dice.map((x) => x.options.appearance.dieFontScale)).toEqual([50, 50]);
+  });
+});

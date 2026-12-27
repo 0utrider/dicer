@@ -154,6 +154,22 @@ const ROLL_NAMES = {
 export const rollLook = (look) =>
   Object.fromEntries(Object.entries(solidLook(look)).map(([k, v]) => [ROLL_NAMES[k] ?? k, v]));
 
+export function dieFontScaleOf(look, type) {
+  const size = look?.fontScale?.[type];
+  const base = FONT_SCALE[type];
+  if (typeof size !== 'number' || !Number.isFinite(size) || !base) return null;
+  const pct = Math.round((size / base) * 100);
+  return pct === 100 ? null : pct;
+}
+
+export function sizedRollLook(look, type) {
+  const out = rollLook(look);
+  const pct = dieFontScaleOf(out, type);
+  out.fontScale = { ...FONT_SCALE };
+  if (pct) out.dieFontScale = pct;
+  return out;
+}
+
 let looks = new WeakMap();
 /** A theme's look can change without the theme: an add-on may register its material later. */
 export const forgetLooks = () => void (looks = new WeakMap());

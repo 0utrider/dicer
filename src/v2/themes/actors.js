@@ -4,7 +4,14 @@ import { flagChoice, named, providedTheme } from '../../api/theme-registry.js';
 import { normalizeAppearance } from '../../look/appearance.js';
 import { DSN, themeInUse, wears } from './apply.js';
 import { changedTheme } from './choice.js';
-import { dsnAppearance, dsnLook, rollLook, solidLook } from './dsn-look.js';
+import {
+  dieFontScaleOf,
+  dsnAppearance,
+  dsnLook,
+  rollLook,
+  sizedRollLook,
+  solidLook,
+} from './dsn-look.js';
 import { themeById, themesFor } from './library.js';
 
 const MODULE = 'dicer';
@@ -116,16 +123,30 @@ export function dressRoll(
   const actor = messageId ? actorOf(messageId) : null;
   const theme = defaultTheme(actor) ?? (ownLook(actor) ? null : changedTheme(context.user));
   const look = theme && dsnAppearance(theme);
+  const worn = ownLook(actor) ?? userLookOf(context.user);
   for (const die of dice) {
     const own = die.options?.appearance;
+    const type = dieType(die);
     // a die may name a whole Dicer look, as Dicer 1 let it
-    if (isDicerLook(own)) die.options.appearance = convertLook(own);
-    else if (look && !own && !die.options?.colorset && isBasic(die, dice3d)) {
+    if (isDicerLook(own)) die.options.appearance = sizedRollLook(convertLook(own), type);
+    else if (own || die.options?.colorset || !isBasic(die, dice3d)) continue;
+    else if (look) {
       die.options ??= {};
-      die.options.appearance = rollLook(look[dieType(die)] ?? look.global);
+      die.options.appearance = sizedRollLook(look[type] ?? look.global, type);
+    } else {
+      const pct = dieFontScaleOf(isObj(worn?.[type]) ? worn[type] : worn?.global, type);
+      if (pct) {
+        die.options ??= {};
+        die.options.appearance = { dieFontScale: pct };
+      }
     }
   }
 }
+
+const userLookOf = (user) => {
+  const look = user?.getFlag?.(DSN, 'appearance');
+  return isObj(look) ? look : null;
+};
 
 export function registerActorThemes(hooks = globalThis.Hooks) {
   hooks.on('diceSoNiceRollStart', (messageId, context) => {

@@ -1,4 +1,4 @@
-import { dsnAppearance } from './dsn-look.js';
+import { dsnAppearance, sizedRollLook } from './dsn-look.js';
 import { loadThemeFonts } from './fonts.js';
 
 const THROW_TYPES = Object.freeze(['d4', 'd6', 'd8', 'd10', 'd12', 'd20']);
@@ -51,16 +51,6 @@ export function picturePreview({
   };
 }
 
-const ROLL_NAMES = Object.freeze({
-  diceColor: 'background',
-  labelColor: 'foreground',
-  edgeColor: 'edge',
-  outlineColor: 'outline',
-});
-
-export const rollLook = (look = {}) =>
-  Object.fromEntries(Object.entries(look).map(([k, v]) => [ROLL_NAMES[k] ?? k, v]));
-
 export function lookRoll(theme, Roll = globalThis.Roll) {
   const look = dsnAppearance(theme);
   const roll = new Roll(THROW_TYPES.map((t) => `1${t}`).join(' + '));
@@ -69,7 +59,10 @@ export function lookRoll(theme, Roll = globalThis.Roll) {
     dress() {
       for (const die of roll.dice) {
         const type = `d${die.faces}`;
-        die.options.appearance = rollLook({ ...look.global, ...look[type], colorset: 'custom' });
+        die.options.appearance = sizedRollLook(
+          { ...look.global, ...look[type], colorset: 'custom' },
+          type,
+        );
       }
       return roll;
     },
