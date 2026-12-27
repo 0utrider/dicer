@@ -27,6 +27,7 @@ import { openRollStats } from '../ui/roll-stats.js';
 import { registerSounds } from './sounds/register.js';
 import { registerRollStats, registerStatsSettings } from './stats/register.js';
 import { registerChatTray, registerChatTraySetting } from './tray/register.js';
+import { registerModeSettings, registerModeSwitch } from './tray/modes.js';
 import { createVoices, registerVoiceSettings } from './sounds/voices.js';
 import { registerActorThemes } from './themes/actors.js';
 import { openThemeBrowser, refreshThemeBrowser, registerThemeBrowser } from './themes/browser.js';
@@ -133,6 +134,7 @@ registerActorThemes();
 registerLaunch();
 registerRollStats();
 registerChatTray(choice);
+registerModeSwitch();
 registerRolls();
 const reactions = registerReactions(Hooks, createReactions());
 
@@ -145,6 +147,7 @@ Hooks.once('init', () => {
   registerVoiceSettings();
   registerStatsSettings();
   registerChatTraySetting();
+  registerModeSettings();
   registerJb2a();
   registerRollSettings();
   const module = game.modules.get(MODULE);

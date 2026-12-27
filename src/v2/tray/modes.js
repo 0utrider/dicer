@@ -1,0 +1,248 @@
+const MODULE = 'dicer';
+const DSN = 'dice-so-nice';
+const DSN_METHOD = 'dice-so-nice';
+const DICE_SETTING = 'diceConfiguration';
+export const MODES = Object.freeze(['auto', 'manual', 'hand']);
+const ICONS = Object.freeze({ auto: 'fa-dice', manual: 'fa-keyboard', hand: 'fa-hand' });
+
+const env = () => ({ game: globalThis.game, CONFIG: globalThis.CONFIG, ui: globalThis.ui });
+
+export function diceKeys(CONFIG = globalThis.CONFIG) {
+  const dice = Object.keys(CONFIG?.Dice?.fulfillment?.dice ?? {});
+  return [...(dice.length ? dice : ['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100']), 'default'];
+}
+
+const keeps = (method, CONFIG) =>
+  !!method &&
+  method !== 'manual' &&
+  method !== DSN_METHOD &&
+  CONFIG?.Dice?.fulfillment?.methods?.[method]?.interactive === true;
+
+export function manualOn(core, CONFIG = globalThis.CONFIG) {
+  const keys = diceKeys(CONFIG);
+  return (
+    keys.some((k) => core?.[k] === 'manual') &&
+    keys.every((k) => core?.[k] === 'manual' || keeps(core?.[k], CONFIG))
+  );
+}
+
+export function manualConfig(core, CONFIG = globalThis.CONFIG) {
+  const out = { ...core };
+  const stash = {};
+  for (const k of diceKeys(CONFIG)) {
+    const was = core?.[k];
+    if (was === 'manual' || keeps(was, CONFIG)) continue;
+    stash[k] = was ?? '';
+    out[k] = 'manual';
+  }
+  return { out, stash };
+}
+
+export function rolledConfig(core, stash = {}, CONFIG = globalThis.CONFIG) {
+  const out = { ...core };
+  for (const k of diceKeys(CONFIG)) {
+    if (out[k] !== 'manual') continue;
+    if (stash[k]) out[k] = stash[k];
+    else delete out[k];
+  }
+  return out;
+}
+
+const read = (game, module, key, fallback) => {
+  try {
+    return game.settings.get(module, key) ?? fallback;
+  } catch {
+    return fallback;
+  }
+};
+
+const dsnOwn = (user) => {
+  const s = user?.getFlag?.(DSN, 'settings');
+  return s && typeof s === 'object' ? s : {};
+};
+
+export function handAvailable({ game } = env()) {
+  if (!game?.modules?.get(DSN)?.active) return false;
+  if (String(read(game, DSN, 'interactiveThrows', '0')) === '0') return false;
+  if (!read(game, DSN, 'allowInteractivity', false) || !read(game, DSN, 'persistentDice', false))
+    return false;
+  if (read(game, DSN, 'immediatelyDisplayChatMessages', false)) return false;
+  return dsnOwn(game.user).visibility !== 'none';
+}
+
+export function handOn({ game } = env()) {
+  if (!handAvailable({ game })) return false;
+  const own = dsnOwn(game.user).interactiveThrowsUser ?? 'default';
+  if (own === 'default') return String(read(game, DSN, 'interactiveThrows', '0')) === '2';
+  return own === 'on';
+}
+
+export const canType = (user) => user?.hasPermission?.('MANUAL_ROLLS') !== false;
+
+export function currentMode({ game, CONFIG } = env()) {
+  if (manualOn(read(game, 'core', DICE_SETTING, {}), CONFIG)) return 'manual';
+  return handOn({ game }) ? 'hand' : 'auto';
+}
+
+export function modesHere({ game } = env()) {
+  return MODES.filter((m) => m !== 'hand' || handAvailable({ game }));
+}
+
+export function nextMode(e = env()) {
+  const modes = modesHere(e);
+  return modes[(modes.indexOf(currentMode(e)) + 1) % modes.length];
+}
+
+async function setHand(want, game) {
+  if (!want && !handOn({ game })) return;
+  const user = game.user;
+  const world = String(read(game, DSN, 'interactiveThrows', '0'));
+  const own = dsnOwn(user).interactiveThrowsUser ?? 'default';
+  const value = want ? 'on' : world === '2' ? 'off' : own === 'on' ? 'default' : null;
+  if (!value || value === own) return;
+  await user.setFlag(DSN, 'settings', { interactiveThrowsUser: value });
+}
+
+async function setManual(want, game, CONFIG) {
+  const core = read(game, 'core', DICE_SETTING, {});
+  const stash = read(game, MODULE, 'manualStash', {});
+  if (want && !manualOn(core, CONFIG)) {
+    const fresh = manualConfig(core, CONFIG);
+    await game.settings.set(MODULE, 'manualStash', { ...stash, ...fresh.stash });
+    await game.settings.set('core', DICE_SETTING, fresh.out);
+  } else if (!want && manualOn(core, CONFIG)) {
+    await game.settings.set('core', DICE_SETTING, rolledConfig(core, stash, CONFIG));
+    await game.settings.set(MODULE, 'manualStash', {});
+  }
+}
+
+export async function setMode(mode, { game, CONFIG, ui } = env()) {
+  try {
+    if (mode === 'manual' && !canType(game.user)) {
+      ui?.notifications?.warn(game.i18n.localize('DICER.Manual.NoPermission'));
+      return false;
+    }
+    if (mode === 'hand' && !handAvailable({ game })) {
+      ui?.notifications?.warn(game.i18n.localize('DICER.Manual.NoHand'));
+      return false;
+    }
+    await setManual(mode === 'manual', game, CONFIG);
+    await setHand(mode === 'hand', game);
+    ui?.notifications?.info(
+      game.i18n.localize(`DICER.Manual.Mode.${currentMode({ game, CONFIG })}`),
+    );
+    return true;
+  } catch (err) {
+    console.warn('dicer: cannot switch the dice mode', err);
+    return false;
+  }
+}
+
+let button = null;
+let group = null;
+
+export function paint(b = button, e = env()) {
+  if (!b) return;
+  const { game } = e;
+  const mode = currentMode(e);
+  b.dataset.mode = mode;
+  b.setAttribute('aria-pressed', String(mode !== 'auto'));
+  const icon = b.dataset.place === 'bar' ? b.firstElementChild : b;
+  icon?.classList.remove(...Object.values(ICONS));
+  icon?.classList.add(ICONS[mode]);
+  const label = game.i18n.format('DICER.Manual.Button', {
+    mode: game.i18n.localize(`DICER.Manual.Name.${mode}`),
+    next: game.i18n.localize(`DICER.Manual.Name.${nextMode(e)}`),
+  });
+  b.setAttribute('aria-label', label);
+  b.dataset.tooltip = label;
+}
+
+function dress(inBar) {
+  const place = inBar ? 'bar' : 'controls';
+  if (button.dataset.place === place) return;
+  button.dataset.place = place;
+  button.className = inBar
+    ? 'dicer-manual-toggle'
+    : 'ui-control icon toggle fa-solid fa-dice dicer-manual-toggle';
+  button.innerHTML = inBar ? '<i class="fa-solid fa-dice" inert></i>' : '';
+  button.dataset.tooltipDirection = inBar ? 'UP' : '';
+}
+
+const controlsOf = (els) =>
+  (els instanceof Element ? els.querySelector('#chat-controls') : null) ??
+  document.getElementById('chat-controls');
+
+const shown = (game = globalThis.game) => read(game, MODULE, 'manualButton', true) === true;
+
+export function dockModeSwitch(els) {
+  try {
+    if (!shown()) {
+      button?.remove();
+      group?.remove();
+      return null;
+    }
+    if (!button) {
+      button = document.createElement('button');
+      button.type = 'button';
+      button.addEventListener('click', () => setMode(nextMode()).then(() => paint()));
+      group = document.createElement('div');
+      group.className = 'dicer-manual-group';
+    }
+    const bar = document.querySelector('.dicer-chat-tray .dicer-chat-tray-bar');
+    if (bar?.isConnected) {
+      dress(true);
+      const clear = bar.querySelector(':scope > [data-act="clear"]');
+      if (button.parentElement !== bar || (clear && button.nextElementSibling !== clear))
+        bar.insertBefore(button, clear);
+      group.remove();
+    } else {
+      const controls = controlsOf(els);
+      if (!controls) return null;
+      dress(false);
+      if (button.parentElement !== group) group.append(button);
+      const modes = controls.querySelector(':scope > #message-modes');
+      if (modes) {
+        if (modes.nextElementSibling !== group) modes.after(group);
+      } else if (group.parentElement !== controls) controls.prepend(group);
+    }
+    paint();
+    return button;
+  } catch (err) {
+    console.warn('dicer: cannot show the dice mode switch', err);
+    return null;
+  }
+}
+
+export function registerModeSettings(settings = globalThis.game.settings) {
+  settings.register(MODULE, 'manualButton', {
+    name: 'DICER.Settings.manualButton.Name',
+    hint: 'DICER.V2.ModeSwitchHint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+    onChange: () => dockModeSwitch(),
+  });
+  settings.register(MODULE, 'manualStash', {
+    scope: 'client',
+    config: false,
+    type: Object,
+    default: {},
+  });
+}
+
+export function registerModeSwitch(hooks = globalThis.Hooks) {
+  for (const name of ['renderChatInput', 'renderChatLog'])
+    hooks.on(name, (_app, el) => void dockModeSwitch(el));
+  hooks.on('dicerChatTray', () => void dockModeSwitch());
+  hooks.on('clientSettingChanged', (key) => {
+    if (key === `core.${DICE_SETTING}`) paint();
+  });
+  hooks.on('updateSetting', (doc) => {
+    if (String(doc?.key ?? '').startsWith(`${DSN}.`)) paint();
+  });
+  hooks.on('updateUser', (user, changed) => {
+    if (user?.isSelf && changed?.flags?.[DSN]) paint();
+  });
+}

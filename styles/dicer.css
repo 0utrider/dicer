@@ -3943,3 +3943,30 @@ body.theme-light
   height: 100%;
   border: 0;
 }
+
+#chat-controls .dicer-manual-group {
+  display: flex;
+  gap: 4px;
+  margin-inline: 4px auto;
+}
+.dicer-chat-tray-bar > .dicer-manual-toggle {
+  flex: 0 0 24px;
+  padding: 0;
+  opacity: 0.8;
+}
+.dicer-chat-tray-bar > .dicer-manual-toggle:hover,
+.dicer-chat-tray-bar > .dicer-manual-toggle[aria-pressed="true"] {
+  opacity: 1;
+}
+.dicer-chat-tray-bar > .dicer-manual-toggle[aria-pressed="true"] {
+  border-color: var(--dicer-ct-accent);
+  color: var(--dicer-ct-accent);
+}
+.dicer-manual-toggle[data-mode="manual"] {
+  --dicer-ct-accent: #e0524a;
+  color: #e0524a;
+}
+.dicer-manual-toggle[data-mode="hand"] {
+  --dicer-ct-accent: #f0a63a;
+  color: #f0a63a;
+}
