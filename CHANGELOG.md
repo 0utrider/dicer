@@ -7,9 +7,10 @@
 ### Before you update
 
 - **Install Dice So Nice 7.0 or later and enable it with Dicer.** Without it you get no 3D dice.
-- **Your theme comes along.** The first time you open the world, the theme you had picked, for all your dice or for one die type, becomes your dice look in Dice So Nice. If you already had a look there, it is kept as the profile **Before Dicer 2**, under **Profiles & Data** in Dice So Nice's settings. This works for Dicer's own themes, for themes from a module that is still on, and for themes you made in Dicer 1.
+- **Your theme comes along.** The first time you open the world, the theme you had picked, for all your dice or for one die type, becomes your dice look in Dice So Nice. If you already had a look there, it is kept as the profile **Before Dicer 2**, under **Profiles & Data** in Dice So Nice's settings. This works for Dicer's own themes, for themes from a module that is still on, for themes you made in Dicer 1, and for a look you made without saving it as a theme.
+- **The themes you made in Dicer 1 are also Dice So Nice profiles**, named **Dicer: …**, under **Profiles & Data**, so you can load them from Dice So Nice too. A profile you already have is never replaced.
 - **Themes set for one character keep working** on their rolls, unless the character has a look in Dice So Nice.
-- **Not carried over:** single looks you made without saving them as a theme, themes per kind of roll, the GM's damage type map and default theme, and trigger rules. If a theme you had can't be found, Dicer tells you to pick another. Nothing saved by Dicer 1 is deleted.
+- **Not carried over:** themes per kind of roll, the GM's damage type map and default theme, and trigger rules. If a theme you had can't be found, Dicer tells you to pick another. Nothing saved by Dicer 1 is deleted.
 - **Your pet and its colour stay**, and so do the pet settings and the quality you chose. Drag the pet back to where you want it on the table.
 
 ### What comes along
