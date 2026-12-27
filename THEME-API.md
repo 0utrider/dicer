@@ -30,12 +30,13 @@ api.listThemesFor(moduleId, user?); // copies of the world's and the user's own 
 
 - `getTheme` reads one theme from any list Dicer knows: built-in, a module's, the world's or the user's own (`user` defaults to this client's user). Use it to follow a theme a GM made, for example from a setting that stores a theme id. A registered stub loads first, so it is async; an unknown id gives `null`.
 - `forModule` is an optional theme field naming the module a theme was made for. A module's registered theme has it set to its `moduleId`. Themes a GM or a player saved in Dicer 1 keep it, and `listThemesFor(moduleId)` reads those.
-- Dicer 2 has no theme editor. Themes the GM or a player made in Dicer 1 still show in the theme browser and can be used, but not changed there.
+- Themes the GM or a player made in Dicer 1 show in the theme browser, where they can be used and changed again with **Edit**. They are kept where Dicer 1 kept them: the user flag `dicer.themes` and the world setting `dicer.worldThemes`.
 - `theme` is `{ id, name, appearance, perType?, rules?, pets? }`. Export a theme from Dicer 1's theme browser to get one.
 - `appearance.numbers.minContrast` (1.5 to 7, unset by default) is the contrast ratio the numbers must reach on the die when `numbers.contrast` is on. Unset, Dicer asks for 3, a little more for thin built-in faces (`handwritten`, `blackletter`) and a little less for a heavier `numbers.weight`. The check compares the number as seen (its fill after the coat's veil and its glow) with the body as seen: the second colour on bodies that show it (pearl, iridescent, jelly, marble, wood, stone, bone, gem, and the aged metal finishes), both inside colours on resin, and a light coat veil that grows from opaque to pearl. A look that fails it has its number colour moved lighter or darker, as before; a look that passes keeps its colour.
 - `rules` are the theme's celebrations. A rule has a `die` and a `result` and plays an `effect`, a `sound` (`{ builtin, volume }` or `{ src, volume }`) or a `moment`. They play on every screen that shows the roll and follow the viewer's **Effect sounds** setting and Dice So Nice's **Material special effects**. Dice So Nice's own special effects, set by each player, play as well.
 - A rule with no `die` or `result` is the theme's **landing**: it plays on every die wearing the theme.
 - A rule's `moment` (an [Animater](https://foundryvtt.com/packages/animater) moment) is `{ kind, where?, colour?, strength?, heard?, sound? }`, passed to Animater as it is. The active GM's client plays it, once per roll.
+- In Dicer 2, `numbers.pips`, `numbers.coin` and `faces` become dice sets of their own in Dice So Nice, made when the theme is registered. A face picture must be a png, jpg, jpeg, gif or webp file; a face with another file shows its number, and a `dc` needs both sides.
 - `appearance.trail` gives a look its own trail while the die flies, instead of its damage type's: `"void"`, or `{ element: "void", colors: ["#4a1866", "#1d0628"] }` to recolour it. Elements: fire, lava, frost, storm, acid, void, vitality, poison, sonic, force, mental, spirit, bleed, slashing, piercing, bludgeoning; `"none"` for no trail.
 - The id must start with `<moduleId>.` (for example `necromancer-thrall-helper.necromancer`).
 - Registered themes live for the session only and are read-only. Register them every load: every
@@ -218,15 +219,16 @@ synthetic actor, with its own flags), so a provider can tell a summoned thrall t
 
 These parts of a theme or of the API do nothing:
 
-- the GM's world default and the lock on player looks, themes per kind of roll (`role:attack`), the
-  damage type map's window and its custom sounds;
-- in a look: `shapes` (crystal d4), `bodyImage` and `faces` (images), `numbers.size`, `numbers.weight`,
-  `numbers.offsetY`, `numbers.pips` and `numbers.coin`. Dice So Nice draws the numbers in its own size
-  and place;
+- the GM's world default and the lock on player looks (coming in Dice So Nice 7.1), themes per kind
+  of roll (`role:attack`), the damage type map's window and its custom sounds. Each kind of roll has a
+  role in Dice So Nice instead (`dicer-attack`, `dicer-save`, `dicer-skill`, `dicer-check`,
+  `dicer-initiative`), which players give a look in its **Dice Roles** window;
+- in a look: `shapes` (crystal d4), `bodyImage`, `facesTint`, `numbers.offsetY` (coming in Dice So
+  Nice 7.1) and a `numbers.weight` below 0. Hollow, lined and resin numbers are not made bold;
 - in a rule: `macro` (the rule's effect and sound still play). A rule with an `outcome`, or with a
   `context` other than the damage type, does not play at all;
 - `soundMaterial`: the material decides the impact sound;
-- the hook `dicer.moduleThemes` and the message flag `noStats`;
+- the hook `dicer.moduleThemes`;
 - `warmThemes(ids)` still answers how many of the ids name a theme. Dice So Nice prepares its dice
   itself.
 

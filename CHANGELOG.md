@@ -9,7 +9,7 @@
 - **Install Dice So Nice 7.0 or later and enable it with Dicer.** Without it you get no 3D dice.
 - **Your theme comes along.** The first time you open the world, the theme you had picked, for all your dice or for one die type, becomes your dice look in Dice So Nice. If you already had a look there, it is kept as the profile **Before Dicer 2**, under **Profiles & Data** in Dice So Nice's settings. This works for Dicer's own themes, for themes from a module that is still on, and for themes you made in Dicer 1.
 - **Themes set for one character keep working** on their rolls, unless the character has a look in Dice So Nice.
-- **Not carried over:** single looks you made without saving them as a theme, themes per kind of roll, the GM's damage type map and default theme, trigger rules and roll stats. If a theme you had can't be found, Dicer tells you to pick another. Nothing saved by Dicer 1 is deleted.
+- **Not carried over:** single looks you made without saving them as a theme, themes per kind of roll, the GM's damage type map and default theme, and trigger rules. If a theme you had can't be found, Dicer tells you to pick another. Nothing saved by Dicer 1 is deleted.
 - **Your pet and its colour stay**, and so do the pet settings and the quality you chose. Drag the pet back to where you want it on the table.
 
 ### What comes along
@@ -21,17 +21,29 @@
 - **All the pets**, on Dice So Nice's table, the raven, jumping spider, floating skull and (in Starfinder 2e) drone among them. A GM can still hide pets for another player. They can be dragged when the dice board is in its own window too.
 - **Impact sounds** by material and table surface, and the studio lighting.
 
+- **Your own themes:** make, change, duplicate and delete them again with **New theme** and **Edit** in the theme browser, in the same editor as Dicer 1. Its preview is a picture drawn by Dice So Nice, and **Throw** rolls one of each die in the look you are editing. Themes you or your GM made in Dicer 1 are there, and can be changed again.
+- **Pips, coins, faces and bold numbers:** pip d6s, coin faces, number size, bold numbers and pictures on faces show on the dice again.
+- **Roll stats**, with the same window, recorder and token tool, and the stats players already had.
+- **The chat dice bar** under the chat, with its dice bag.
+- **Daggerheart's Hope and Fear dice**, with Dicer 1's pearl and nebula looks, sparkles on Hope, smoke on Fear and a fanfare on a critical.
+- **Dice by kind of roll:** attacks, saves, skills, checks and initiative each get a role in Dice So Nice's **Dice Roles** window, so a player can give each its own look. Damage dice keep their damage type's look.
+- **Roll filters**, in the module settings: show, show only mine or skip the 3D dice for each kind of roll. Your Dicer 1 choices are kept.
+- **Dice in player colours**, as a world setting, for dice that have no look of their own.
+- **JB2A animations** in place of the built-in effects, when JB2A is on.
+- **Crit scenes**, in Dice So Nice's effect list as **Crit scene: …**.
+- **The pets' voice pitch.**
 - **Theme packs made for Dicer 1**, such as Things Got Dicey: their themes, fonts, blinking lights, sounds, trails, damage type sets, pet hats and browser tabs. Themes you or your GM made in Dicer 1 are in the theme browser too.
 
 ### What is no longer in Dicer
 
 - **Dice So Nice has its own version of these:** dice looks per die type and per actor, a dice editor, dice trays and the roll area, throwing dice by hand, results decided by physics, and special effects with formulas.
-- **These are gone for now:** the chat dice bar, typing in the results of real dice and the dice mode switch, Dicer's own Daggerheart duality dice, dice in player colours, roll stats, JB2A animations, crit scenes, slow motion, roll filters, making, changing and sharing your own Dicer themes, the pets' voice pitch, and pets that catch a die or get splatted by one.
+- **Coming in Dice So Nice 7.1:** a GM default look for the world, with a lock on player looks, and moving the numbers up or down on a face.
+- **These are gone for now:** typing in the results of real dice and the dice mode switch, slow motion, the GM's damage type map window and its sounds, crystal dice, pictures on the whole die body, thinner numbers, and pets that catch a die or get splatted by one.
 
 ### For module authors
 
 - `game.dice3d` and the API are now those of Dice So Nice itself. Dicer's copy of the API is no longer loaded.
-- Dicer's theme API is the same as in Dicer 1: `dicer.ready`, `registerTheme` and the rest. `THEME-API.md` lists what a theme can no longer do, such as crystal d4s, images on faces and number size.
+- Dicer's theme API is the same as in Dicer 1: `dicer.ready`, `registerTheme` and the rest. `THEME-API.md` lists what a theme can no longer do, such as crystal d4s and body images.
 - New: `api.setDamageThemes({ fire: 'my-module.fire' })`. Theme ids in `game.dice3d.addDamageTypeDefaults` still work.
 - An add-on that writes the `dicer.appearance` user flag or the `dicer.theme` setting still changes the player's dice. A look the player made in Dice So Nice is kept aside and comes back when the add-on clears it.
 
