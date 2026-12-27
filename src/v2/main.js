@@ -6,6 +6,7 @@ import {
   TabletopObject,
 } from 'dice-so-nice/api.js';
 import { registerEffects } from './effects/classes.js';
+import { registerJb2a } from './effects/jb2a.js';
 import {
   petVolumeOfDie,
   petVolumeOfUser,
@@ -144,6 +145,7 @@ Hooks.once('init', () => {
   registerVoiceSettings();
   registerStatsSettings();
   registerChatTraySetting();
+  registerJb2a();
   const module = game.modules.get(MODULE);
   if (module)
     module.api = {

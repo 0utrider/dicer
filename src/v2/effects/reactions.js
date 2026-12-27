@@ -6,6 +6,7 @@ import { dsnLook } from '../themes/dsn-look.js';
 import { tableThemes } from '../themes/library.js';
 import { GROUP } from '../sounds/register.js';
 import { damageTypeOf, effectContext, EFFECTS, trailClass, v1Die } from './classes.js';
+import { jb2a } from './jb2a.js';
 import { playMoment } from './moments.js';
 import { photosensitive, stageOf } from './stage.js';
 
@@ -16,7 +17,8 @@ function startEffect(sfx, mod, effect) {
   try {
     const stage = stageOf(sfx.box);
     const die = v1Die(sfx.dicemesh, stage, { real });
-    const handle = mod.start(effectContext(sfx, mod, stage, die, effect));
+    const played = jb2a().moduleFor(mod, effect);
+    const handle = played.start(effectContext(sfx, mod, stage, die, effect));
     return typeof handle?.update === 'function' ? handle : null;
   } catch (err) {
     console.warn(`dicer: effect "${mod.id}" failed to start`, err);

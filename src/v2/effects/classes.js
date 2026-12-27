@@ -6,6 +6,7 @@ import { DIE_EFFECTS } from '../../effects/library/die-effects.js';
 import { localScaleOf } from '../materials/bodies.js';
 import { GROUP } from '../sounds/register.js';
 import { tierConfig } from '../quality/state.js';
+import { jb2a } from './jb2a.js';
 import { reducedMotion, stageOf } from './stage.js';
 
 export const EFFECTS = Object.freeze({ ...DIE_EFFECTS, ...CATALOGUE, ...BURSTS });
@@ -129,7 +130,8 @@ export function effectClass(DiceSFX, mod, name) {
       const die = v1Die(this.dicemesh, this.stage, { real: Object.hasOwn(DIE_EFFECTS, mod.id) });
       try {
         const color = typeof this.options?.color === 'string' ? { color: this.options.color } : {};
-        this.handle = mod.start(effectContext(this, mod, this.stage, die, color));
+        const played = jb2a().moduleFor(mod, color);
+        this.handle = played.start(effectContext(this, mod, this.stage, die, color));
       } catch (err) {
         console.warn(`dicer: effect "${mod.id}" failed to start`, err);
         this.handle = null;
