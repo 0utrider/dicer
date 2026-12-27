@@ -1454,7 +1454,7 @@ describe('number size and weight in the form', () => {
     expect(resolve(lang, 'DICER.Appearance.Numbers.Weight')).toBeTypeOf('string');
     const hbs = readFileSync('templates/appearance-editor.hbs', 'utf8');
     expect(hbs).toMatch(/<input type="range" name="numbers\.size" min="0\.6" max="1\.4" step="0\.05" value="\{\{form\.numbers\.size\}\}">/);
-    expect(hbs).toMatch(/<input type="range" name="numbers\.weight" min="-1" max="1" step="0\.05" value="\{\{form\.numbers\.weight\}\}">/);
+    expect(hbs).toMatch(/<input type="range" name="numbers\.weight" min="\{\{#if dsn\}\}0\{\{else\}\}-1\{\{\/if\}\}" max="1" step="0\.05" value="\{\{form\.numbers\.weight\}\}">/);
     expect(hbs).toContain('<output data-for="numbers.size">{{pct.size}}</output>');
     expect(hbs).toContain('<output data-for="numbers.weight">{{pct.weight}}</output>');
   });

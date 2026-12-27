@@ -190,7 +190,8 @@ let instance = null;
 /**
  * What the editor asks of the dice engine, for an entry with another engine (Dicer 2 on Dice So
  * Nice): `context()` its atlas and fonts, `thumbnailer()` the preview maker, `throwLook(theme)`
- * a test throw of the working look, `previewHint` the line under the preview. Each falls back to the Dicer 1 engine on game.dice3d.
+ * a test throw of the working look, `previewHint` the line under the preview, `engine: 'dsn'`
+ * hides what only the Dicer 1 engine draws. Each falls back to the Dicer 1 engine on game.dice3d.
  */
 let services = {};
 export function setEditorServices(next = {}) {
@@ -355,6 +356,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
       editingLabel: loc('DICER.Appearance.PerType.Editing').replace('{type}', this.#editing),
       hasPreview: Boolean(this.#context().atlas),
       previewHint: services.previewHint ?? '',
+      dsn: services.engine === 'dsn',
       dice: PREVIEW_DICE.map((type) => ({ type, active: type === this.#dieType, overridden: overridden(type) })),
       bodyTypes: active(BODY_TYPES, form.body.type, 'DICER.Appearance.BodyType.'),
       bodyPresets: active(BODY_PRESET_LISTS[form.body.type] ?? [], form.body.preset, 'DICER.Appearance.Preset.'),

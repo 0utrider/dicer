@@ -89,6 +89,7 @@ export const editorServices = () => ({
   thumbnailer: () => picturePreview(),
   throwLook: (theme) => throwLook(theme),
   previewHint: 'DICER.V2.EditorPreviewHint',
+  engine: 'dsn',
 });
 
 let ready = null;

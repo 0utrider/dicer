@@ -8,6 +8,7 @@ import { GROUP } from '../sounds/register.js';
 import { damageTypeOf, effectContext, EFFECTS, trailClass, v1Die } from './classes.js';
 import { jb2a } from './jb2a.js';
 import { playMoment } from './moments.js';
+import { isScene, SCENES } from './scenes.js';
 import { photosensitive, stageOf } from './stage.js';
 
 export const CELEBRATION_ID = 'DicerCelebration';
@@ -112,8 +113,18 @@ function entryOf(dice, type, index) {
 
 export const themeOf = (dice, type, index) => entryOf(dice, type, index)?.theme ?? null;
 
+export function sceneBeside(effect) {
+  if (!effect || isScene(effect.id) || !isScene(effect.scene)) return null;
+  return effect.sceneText
+    ? { id: effect.scene, sceneText: effect.sceneText }
+    : { id: effect.scene };
+}
+
 const plays = (rule) =>
-  (rule.effect && Object.hasOwn(EFFECTS, rule.effect.id)) || rule.sound || rule.moment;
+  (rule.effect && Object.hasOwn(EFFECTS, rule.effect.id)) ||
+  sceneBeside(rule.effect) ||
+  rule.sound ||
+  rule.moment;
 
 export function celebrationsFor(theme, type, result, damageType = undefined) {
   const faces = Number.parseInt(String(type).slice(1), 10);
@@ -149,6 +160,11 @@ export function celebrationClass(DiceSFX, { finder = createThemeFinder(), voices
         const mod = Object.hasOwn(EFFECTS, rule.effect?.id) ? EFFECTS[rule.effect.id] : null;
         const handle = mod && draws ? startEffect(this, mod, rule.effect) : null;
         if (handle) this.running.push({ id: mod.id, handle });
+        const beside = sceneBeside(rule.effect);
+        if (beside && draws && !this.running.some((r) => isScene(r.id))) {
+          const played = startEffect(this, SCENES[beside.id], beside);
+          if (played) this.running.push({ id: beside.id, handle: played });
+        }
       }
       if (this.running.length) return true;
       this.destroyed = true;
@@ -177,10 +193,7 @@ export function celebrationClass(DiceSFX, { finder = createThemeFinder(), voices
 export const THEME_TRAIL_ID = 'DicerThemeTrail';
 
 /** What every Dicer material does on a roll: its theme's own trail in flight, its rules on landing. */
-export function celebrationReaction(
-  DiceSFX,
-  { voices = null, finder = createThemeFinder() } = {},
-) {
+export function celebrationReaction(DiceSFX, { voices = null, finder = createThemeFinder() } = {}) {
   const specialEffect = celebrationClass(DiceSFX, { voices, finder });
   const trailOf = (dice) => entryOf(dice, dice.die?.type, finder.index)?.appearance;
   const trail = trailClass(DiceSFX, THEME_TRAIL_ID, { id: THEME_TRAIL_ID, lookOf: trailOf });

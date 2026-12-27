@@ -10,6 +10,7 @@ import {
   createReactions,
   lookKey,
   registerReactions,
+  sceneBeside,
   THEME_TRAIL_ID,
   themeIndex,
   themeOf,
@@ -307,7 +308,10 @@ describe('v2 theme celebrations as material reactions', () => {
 
     it('draws a look`s own trail, and only that one', async () => {
       const t = make([], { appearance: { trail: { element: 'void', colors: ['#4a1866'] } } });
-      const plain = make([], { slug: 'b', appearance: { body: { type: 'opaque', color: '#aa0000' } } });
+      const plain = make([], {
+        slug: 'b',
+        appearance: { body: { type: 'opaque', color: '#aa0000' } },
+      });
       const material = new DiceMaterial('x', 'x');
       celebrationReaction(DiceSFX, { finder: finderOf(t, plain) })(material);
       const Trail = material.reactions[1].specialEffect;
@@ -392,5 +396,28 @@ describe('v2 theme celebrations as material reactions', () => {
     ]);
     for (const [, fn] of hooks.on.mock.calls) expect(fn({})).toBeUndefined();
     expect(reactions.onFrame).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('v2 a scene picked beside an effect', () => {
+  it('plays the scene next to the effect, with its text', () => {
+    expect(sceneBeside({ id: 'sparkles', scene: 'scene-meteor', sceneText: 'Boom' })).toEqual({
+      id: 'scene-meteor',
+      sceneText: 'Boom',
+    });
+    expect(sceneBeside({ id: 'sparkles', scene: 'scene-meteor' })).toEqual({ id: 'scene-meteor' });
+    expect(sceneBeside({ id: 'scene-meteor' })).toBeNull();
+    expect(sceneBeside({ id: 'sparkles', scene: 'nope' })).toBeNull();
+    expect(sceneBeside(null)).toBeNull();
+  });
+
+  it('counts a rule whose only part is a scene beside an unknown effect', () => {
+    const t = {
+      rules: theme('gold-polished').rules.map((r) => ({
+        ...r,
+        effect: { id: 'gone', scene: 'scene-meteor' },
+      })),
+    };
+    expect(celebrationsFor(t, 'd20', 20)).toHaveLength(1);
   });
 });
