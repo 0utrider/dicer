@@ -8,6 +8,7 @@ export { handEdge } from './chunk/edge.js';
 export { fulfill, fulfillTerm, extraResult, handThrows, HAND_GRACE_MS } from './chunk/resolve.js';
 export { syncConfig } from './chunk/config.js';
 export { sendHand, handRecipients } from './chunk/send.js';
+export { ownSave } from './chunk/saves.js';
 export { replayFor, handBuffer, benchReplay } from './chunk/replay.js';
 export { openTray, throwTray, formulaFromCounts, TRAY_DICE, TRAY_MODES } from './chunk/tray.js';
 export {

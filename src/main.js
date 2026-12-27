@@ -1080,6 +1080,7 @@ Hooks.once('ready', async () => {
         // showForRoll's synchronize: the module socket ("socket": true in module.json).
         socket: game.socket ?? null,
         onHand: hand.accept,
+        ownSave: (roll, call) => handNow() && handNow().ownSave(roll, call), // no ?.: world-start bytes
         currentUser: () => game.user,
         fromData: (data) => foundry.dice.Roll.fromData(data),
         registry,

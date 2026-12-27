@@ -35,6 +35,10 @@
 - New: `api.setDamageThemes({ fire: 'my-module.fire' })`. Theme ids in `game.dice3d.addDamageTypeDefaults` still work.
 - An add-on that writes the `dicer.appearance` user flag or the `dicer.theme` setting still changes the player's dice. A look the player made in Dice So Nice is kept aside and comes back when the add-on clears it.
 
+## 1.5.29
+
+- **PF2e saves rolled two dice.** With **Physics decides the result** on, or when you throw dice by hand, a save rolled through PF2e Toolbelt's Target Helper (its save button, or a card that uses it, such as PF2e Docker's) threw your die, then threw the same die again. A save you already threw now shows once on your screen, and everyone else still sees it. Save rerolls are covered too.
+
 ## 1.5.28
 
 - **PF2e saves show their dice to everyone.** With PF2e Toolbelt's Target Helper, a save rolled from a card's save button showed its dice on the GM's screen only, even when the roll was public. Toolbelt rolls those saves on the GM's side and asks the dice module to show them everywhere; Dicer showed them on that one screen. Now a public save shows for every player, a private one shows to the GMs (other players get ghost dice if that setting is on), as with Dice So Nice. Thanks to DM Joester for the report.

@@ -190,6 +190,8 @@ export function createDice3dApi({
   getGpu = () => readGpu(renderer),
   importBench = () => import('../bench/dicer-adapter.js'),
   onHand,
+  // (roll, call) -> a promise when this user already threw that save's dice (hand/chunk/saves.js)
+  ownSave = () => null,
   // (specs) -> a promise once the table compiled those dice's programs, or null (main.js: warmUp.looks)
   warmLooks = () => null,
 }) {
@@ -414,6 +416,8 @@ export function createDice3dApi({
       if (s.synchronize) broadcast(toThrow, s);
       // H-18: this user threw it by hand and saw it land; it is not animated again here.
       if (isHandRoll(toThrow) && toThrow.options.dicerHand.by === me()?.id) return false;
+      const own = ownSave(toThrow, s);
+      if (own) return await own;
       // Every die rolled on physical dice (Pixels, manual entry) and this player skips those.
       if (getSetting('physicalDice') === 'skip' && allPhysical(toThrow)) return false;
       // Roll filters (initiative, roll tables, combat, damage...): this player's or the GM's choice.
