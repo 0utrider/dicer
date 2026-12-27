@@ -79,21 +79,22 @@ function handCells(key, mine, world, isGM, all) {
  * The form's rows: "All rolls" (Roll by hand only), then one per kind, with the player's selects
  * and (for a GM) the world default's. `all`: the player's own "All rolls" (the handRolls setting).
  */
-export function buildForm(mine, world, isGM, all = '') {
+export function buildForm(mine, world, isGM, all = '', { hand = true } = {}) {
   const def = (k) => loc(`DICER.RollFilters.Mode.${world[k] ?? 'show'}`);
   const head = (kind) =>
     h('th', { scope: 'row' }, [
       h('span', { text: loc(`DICER.RollFilters.Kind.${kind}.Name`) }),
       h('small', { class: 'dicer-hint', text: loc(`DICER.RollFilters.Kind.${kind}.Hint`) }),
     ]);
+  const cells = (key) => (hand ? handCells(key, mine, world, isGM, all) : []);
   const rows = [
-    h('tr', {}, [head('all'), h('td', {}), ...(isGM ? [h('td', {})] : []), ...handCells('all', mine, world, isGM, all)]),
+    ...(hand ? [h('tr', {}, [head('all'), h('td', {}), ...(isGM ? [h('td', {})] : []), ...cells('all')])] : []),
     ...FILTER_KINDS.map((kind) =>
       h('tr', {}, [
         head(kind),
         h('td', {}, [select(`mine.${kind}`, mine[kind] ?? '', { value: '', label: fmt('DICER.RollFilters.Default', { mode: def(kind) }) })]),
         ...(isGM ? [h('td', {}, [select(`world.${kind}`, world[kind] ?? 'show')])] : []),
-        ...handCells(kind, mine, world, isGM, all),
+        ...cells(kind),
       ]),
     ),
   ];
@@ -102,16 +103,16 @@ export function buildForm(mine, world, isGM, all = '') {
   const big = (scope, value) => h('input', { type: 'number', name: `${scope}.bigDice`, min: '1', max: '200', step: '1', value: String(value ?? ''), placeholder: String(world.bigDice ?? BIG_DICE) });
   return h('form', { class: 'dicer-roll-filters' }, [
     h('p', { class: 'dicer-hint', text: loc('DICER.RollFilters.Intro') }),
-    h('p', { class: 'dicer-hint', text: loc('DICER.RollFilters.HandIntro') }),
+    ...(hand ? [h('p', { class: 'dicer-hint', text: loc('DICER.RollFilters.HandIntro') })] : []),
     h('table', {}, [
       h('thead', {}, [
         h('tr', {}, [
           h('th', {}),
           // centred over its columns, here and not in the stylesheet (a world-start download)
           h('th', { colspan: span, style: 'text-align:center', text: loc('DICER.RollFilters.Dice') }),
-          h('th', { colspan: span, style: 'text-align:center', text: loc('DICER.RollFilters.Hand') }),
+          ...(hand ? [h('th', { colspan: span, style: 'text-align:center', text: loc('DICER.RollFilters.Hand') })] : []),
         ]),
-        h('tr', {}, [h('th', {}), ...who(), ...who()]),
+        h('tr', {}, [h('th', {}), ...who(), ...(hand ? who() : [])]),
       ]),
       h('tbody', {}, rows),
     ]),
@@ -159,14 +160,14 @@ export function applyChange(name, value, mine, world) {
 let app = null;
 
 /** Opens (or brings forward) the Roll filters window. */
-export function openRollFilters() {
+export function openRollFilters({ hand = true } = {}) {
   const { ApplicationV2 } = globalThis.foundry.applications.api;
   class RollFilters extends ApplicationV2 {
     static DEFAULT_OPTIONS = {
       id: 'dicer-roll-filters',
       classes: ['dicer-roll-filters-app'],
       window: { title: 'DICER.RollFilters.Title', icon: 'fa-solid fa-filter', resizable: true },
-      position: { width: 780, height: 'auto' },
+      position: { width: hand ? 780 : 600, height: 'auto' },
     };
     async _renderHTML() {
       let all = '';
@@ -175,7 +176,7 @@ export function openRollFilters() {
       } catch {
         /* not registered: follows the world */
       }
-      return buildForm(read('rollFilters'), read('rollFiltersDefault'), globalThis.game.user?.isGM === true, all);
+      return buildForm(read('rollFilters'), read('rollFiltersDefault'), globalThis.game.user?.isGM === true, all, { hand });
     }
     _replaceHTML(result, content) {
       content.replaceChildren(result);

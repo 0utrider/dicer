@@ -19,7 +19,7 @@ export function kindsOf(roll, message, ctx = {}) {
   if (f.core?.RollTable) out.add('table');
   if (ctx.combat) out.add('combat');
   // System damage rolls: their own roll class (pf2e, dnd5e, many more) or the message's flags.
-  if (/DamageRoll/.test(roll?.constructor?.name ?? '') || f.pf2e?.context?.type === 'damage-roll' || f.dnd5e?.roll?.type === 'damage')
+  if (/DamageRoll/.test(roll?.constructor?.name ?? '') || f.pf2e?.context?.type === 'damage-roll' || f.dnd5e?.roll?.type === 'damage' || message?.type === 'damage')
     out.add('damage');
   if (!ctx.mine) out.add('others');
   if (ctx.secret) out.add('secret');

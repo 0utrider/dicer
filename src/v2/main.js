@@ -7,6 +7,7 @@ import {
 } from 'dice-so-nice/api.js';
 import { registerEffects } from './effects/classes.js';
 import { registerJb2a } from './effects/jb2a.js';
+import { registerRolls, registerRollSettings } from './rolls/register.js';
 import {
   petVolumeOfDie,
   petVolumeOfUser,
@@ -136,6 +137,7 @@ registerActorThemes();
 registerLaunch();
 registerRollStats();
 registerChatTray(choice);
+registerRolls();
 const reactions = registerReactions(Hooks, createReactions());
 
 Hooks.once('init', () => {
@@ -148,6 +150,7 @@ Hooks.once('init', () => {
   registerStatsSettings();
   registerChatTraySetting();
   registerJb2a();
+  registerRollSettings();
   const module = game.modules.get(MODULE);
   if (module)
     module.api = {
