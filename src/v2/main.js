@@ -8,11 +8,7 @@ import {
 import { registerEffects } from './effects/classes.js';
 import { registerJb2a } from './effects/jb2a.js';
 import { registerRolls, registerRollSettings } from './rolls/register.js';
-import {
-  petVolumeOfDie,
-  petVolumeOfUser,
-  registerThemeApi,
-} from './api/register.js';
+import { petVolumeOfDie, petVolumeOfUser, registerThemeApi } from './api/register.js';
 import {
   celebrationReaction,
   createReactions,
@@ -34,19 +30,14 @@ import { registerChatTray, registerChatTraySetting } from './tray/register.js';
 import { createVoices, registerVoiceSettings } from './sounds/voices.js';
 import { registerActorThemes } from './themes/actors.js';
 import { openThemeBrowser, refreshThemeBrowser, registerThemeBrowser } from './themes/browser.js';
-import {
-  chosenId,
-  createChoice,
-  registerChoice,
-  registerThemeSettings,
-} from './themes/choice.js';
+import { chosenId, createChoice, registerChoice, registerThemeSettings } from './themes/choice.js';
 import { dsnAppearance } from './themes/dsn-look.js';
 import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
 import { registerDuality } from './themes/duality.js';
 import { registerFaceSystems } from './themes/faces.js';
 import { registerIconSystems } from './themes/icons.js';
 import { themeById } from './themes/library.js';
-import { carryThemes } from './themes/migrate.js';
+import { carryThemes, saveOwnThemes } from './themes/migrate.js';
 
 export const DSN_ID = 'dice-so-nice';
 const MODULE = 'dicer';
@@ -109,6 +100,11 @@ async function startThemes(dice3d) {
     await carryThemes();
   } catch (err) {
     console.error('dicer: cannot carry over the Dicer 1 theme', err);
+  }
+  try {
+    await saveOwnThemes();
+  } catch (err) {
+    console.error('dicer: cannot save the Dicer 1 themes as Dice So Nice profiles', err);
   }
   choice.start({ named: before, changed: chosenId(game.user) !== before });
 }

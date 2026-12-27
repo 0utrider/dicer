@@ -1,7 +1,15 @@
 import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { dsnAppearance } from '../../src/v2/themes/dsn-look.js';
-import { carryThemes, DONE_FLAG, PROFILE } from '../../src/v2/themes/migrate.js';
+import {
+  carryThemes,
+  DONE_FLAG,
+  ownLook,
+  PROFILE,
+  profileName,
+  SAVED_FLAG,
+  saveOwnThemes,
+} from '../../src/v2/themes/migrate.js';
 
 const look = (id) => dsnAppearance(BUILTIN_THEMES.find((t) => t.id === id));
 const ref = (theme) => ({ theme, appearance: null, colorset: null, look: null, system: null });
@@ -75,7 +83,7 @@ describe('carrying a Dicer 1 theme into DsN', () => {
     for (const global of [
       ref('default'),
       { ...ref('verdant'), colorset: 'fire' },
-      { appearance: { body: {} } },
+      { appearance: 'not a look' },
       ref('user.u1.mine'),
     ]) {
       const t = setup({ global }, { appearance: { global: { material: 'metal' } } });
@@ -104,5 +112,59 @@ describe('carrying a Dicer 1 theme into DsN', () => {
     await expect(t.run()).rejects.toThrow('offline');
     expect(await t.run()).toBe(true);
     expect(t.dsn.appearance).toEqual(look('verdant'));
+  });
+});
+
+describe('carrying a Dicer 1 look that was never saved as a theme', () => {
+  it('makes the look itself the DsN look', async () => {
+    const mine = structuredClone(BUILTIN_THEMES.find((t) => t.id === 'verdant').appearance);
+    mine.body.color = '#123abc';
+    const t = setup({ global: { appearance: mine, chosen: true } });
+    expect(await t.run()).toBe(true);
+    expect(t.dsn.appearance).toEqual(dsnAppearance(ownLook({ appearance: mine })));
+    expect(t.dsn.appearance.global.diceColor).toBe('#123abc');
+  });
+
+  it('carries a single die`s own look under the dice look kept', async () => {
+    const mine = structuredClone(BUILTIN_THEMES.find((t) => t.id === 'verdant').appearance);
+    const before = { global: { material: 'metal' } };
+    const t = setup({ d20: { appearance: mine } }, { appearance: before });
+    await t.run();
+    expect(t.dsn.appearance.global).toEqual(before.global);
+    expect(t.dsn.appearance.d20).toEqual(dsnAppearance(ownLook({ appearance: mine })).global);
+  });
+});
+
+describe('saving the themes a player made in Dicer 1 as DsN profiles', () => {
+  const made = (id, name) => ({
+    ...structuredClone(BUILTIN_THEMES.find((t) => t.id === 'verdant')),
+    id,
+    name,
+  });
+
+  function player(themes, saves) {
+    const t = setup(null, saves ? { saves } : {});
+    t.user.flags.dicer.themes = themes;
+    return t;
+  }
+
+  it('adds one profile per theme, once, and keeps the profiles there', async () => {
+    const t = player([made('user.u1.mine', 'Mine'), made('user.u1.dr', 'Dr. Green')], {
+      Old: { appearance: { global: {} } },
+    });
+    expect(await saveOwnThemes({ user: t.user, notify: t.notify })).toBe(2);
+    expect(Object.keys(t.dsn.saves)).toEqual(['Old', 'Dicer: Mine', 'Dicer: Dr\u2024 Green']);
+    expect(t.dsn.saves['Dicer: Mine'].appearance.global.material).toBeTruthy();
+    expect(t.user.flags.dicer[SAVED_FLAG]).toBe(true);
+    expect(t.notify).toHaveBeenCalledWith('SavedProfiles', { count: 2 });
+    expect(await saveOwnThemes({ user: t.user, notify: t.notify })).toBe(0);
+  });
+
+  it('never overwrites a profile of the same name', async () => {
+    const own = { appearance: { global: { material: 'metal' } } };
+    const t = player([made('user.u1.mine', 'Mine')], { [profileName({ name: 'Mine' })]: own });
+    expect(await saveOwnThemes({ user: t.user, notify: t.notify })).toBe(0);
+    expect(t.dsn.saves['Dicer: Mine']).toBe(own);
+    expect(t.notify).not.toHaveBeenCalled();
   });
 });
