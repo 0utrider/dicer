@@ -65,6 +65,7 @@ export function createChoice({
   let flagSet = false;
   let waiting = null; // a named theme no module has registered yet
   let followed = null; // the theme the flag named last
+  let worn = null;
 
   const run = (job) => {
     const done = queue.then(job);
@@ -86,7 +87,8 @@ export function createChoice({
   }
   async function clearRecord() {
     followed = null;
-    if (chosenId(getUser())) await getUser().setFlag(MODULE, 'appearance', { global: neverChoseRef() });
+    if (chosenId(getUser()))
+      await getUser().setFlag(MODULE, 'appearance', { global: neverChoseRef() });
     await setting('default');
   }
 
@@ -109,7 +111,10 @@ export function createChoice({
     waiting = theme ? null : id;
     if (!theme) return;
     followed = id;
-    if (wears(theme, look)) return;
+    if (wears(theme, look)) {
+      worn = theme;
+      return;
+    }
     if (own?.look && wears(theme, own.look)) {
       await applyAppearance(own.look, user, getSocket());
       await forget();
@@ -119,6 +124,26 @@ export function createChoice({
     else if (!last || themeInUse(look, themesFor(user), last) !== last)
       await user.setFlag(MODULE, OWN_LOOK_FLAG, { look: structuredClone(look), theme: id });
     await useTheme(theme, user, getSocket());
+    worn = theme;
+  }
+
+  async function followUpdate() {
+    const user = getUser();
+    const id = chosenId(user);
+    if (!worn || id !== worn.id) return;
+    const now = themeById(id, user);
+    if (!now || now === worn) return;
+    const look = lookOf(user);
+    if (themeInUse(look, [now]) === now.id) {
+      worn = now;
+      return;
+    }
+    if (themeInUse(look, [worn]) !== worn.id) {
+      worn = null;
+      return;
+    }
+    await useTheme(now, user, getSocket());
+    worn = now;
   }
 
   /** The player changed their dice in DsN: they no longer wear the theme the flag names. */
@@ -147,6 +172,8 @@ export function createChoice({
     start({ named = chosenId(getUser()), changed = false } = {}) {
       started = true;
       followed = named;
+      const theme = named && themeById(named, getUser());
+      worn = theme && wears(theme, lookOf(getUser())) ? theme : null;
       if (changed) this.follow();
     },
     follow() {
@@ -156,11 +183,13 @@ export function createChoice({
     /** The themes changed: the one the flag names may be here now. */
     onThemes() {
       if (started && waiting && themeById(waiting, getUser())) this.follow();
+      else if (started && worn) run(followUpdate).catch(() => {});
     },
     /** The player's own pick. */
     use: (theme) =>
       run(async () => {
         await useTheme(theme, getUser(), getSocket());
+        worn = theme;
         await record(theme.id);
         await forget();
       }),
@@ -180,7 +209,10 @@ export function createChoice({
       if (chose) changes.set(user.id, Date.now());
       if (!started || user.id !== getUser()?.id) return;
       if (chose && chosenId(user) !== followed) this.follow();
-      else if (changed?.flags?.[DSN] && Object.keys(changed.flags[DSN]).some((k) => /appearance$/.test(k)))
+      else if (
+        changed?.flags?.[DSN] &&
+        Object.keys(changed.flags[DSN]).some((k) => /appearance$/.test(k))
+      )
         settle();
     },
     /** The `theme` setting changed on its own, as Dicer 1's settings page and some macros did. */

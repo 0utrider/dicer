@@ -5,12 +5,7 @@ import { PET_ACCESSORIES } from '../../src/api/pet-accessories.js';
 import { MATERIALS, PROVIDERS } from '../../src/api/theme-registry.js';
 import { ADDON_THEMES, MISSING } from '../../src/themes/themes.js';
 import { createThemeApi } from '../../src/v2/api/theme-api.js';
-import {
-  HOOK_SETTING,
-  hookSettingOf,
-  markHook,
-  runHook,
-} from '../../src/v2/materials/hooks.js';
+import { HOOK_SETTING, hookSettingOf, markHook, runHook } from '../../src/v2/materials/hooks.js';
 import { createBodyMaterial } from '../../src/v2/materials/bodies.js';
 import { DSN } from '../../src/v2/themes/apply.js';
 import { dressRoll } from '../../src/v2/themes/actors.js';
@@ -172,7 +167,12 @@ describe('v2 theme API: fonts', () => {
       }
     }
     const config = { fontDefinitions: {} };
-    const options = { config, FontFace, fonts: { add: (f) => added.push(f) }, route: (p) => `/${p}` };
+    const options = {
+      config,
+      FontFace,
+      fonts: { add: (f) => added.push(f) },
+      route: (p) => `/${p}`,
+    };
     expect(await loadThemeFonts([t, t], options)).toBe(true);
     expect(await loadThemeFonts([t], options)).toBe(false);
     expect(added.map((f) => [f.family, f.src])).toEqual([
@@ -391,7 +391,10 @@ describe('v2 theme API: actors and rolls', () => {
     const actor = flagDoc('a1');
     expect(api.getActorTheme(actor)).toBe(`${MOD}.a`);
     const own = { colorset: 'fire' };
-    const [basic, fire, set] = roll([die(), die({ flavor: 'fire' }), die({ appearance: own })], actor);
+    const [basic, fire, set] = roll(
+      [die(), die({ flavor: 'fire' }), die({ appearance: own })],
+      actor,
+    );
     expect(basic).toMatchObject({ background: '#aa0000', labelInk: 'auto' });
     expect(basic.diceColor).toBeUndefined();
     expect(fire).toBeUndefined();
@@ -516,7 +519,9 @@ describe('carrying an add-on`s Dicer 1 theme', () => {
   });
 
   it('does not wait for a module that is off, and says what is missing', async () => {
-    const { user } = setup({ dicer: { appearance: { global: { theme: 'gone.a', chosen: true } } } });
+    const { user } = setup({
+      dicer: { appearance: { global: { theme: 'gone.a', chosen: true } } },
+    });
     const notify = vi.fn();
     expect(await carryThemes({ user, socket: null, notify })).toBe(false);
     expect(notify.mock.calls).toEqual([['NotCarried', {}]]);
@@ -529,5 +534,46 @@ describe('carrying an add-on`s Dicer 1 theme', () => {
     });
     expect(await carryThemes({ user, socket: null, notify: vi.fn() })).toBe(true);
     expect(user.flags[DSN].appearance.global.diceColor).toBe('#00bb00');
+  });
+});
+
+describe('v2 a theme the player wears is changed', () => {
+  const ours = (color) => ({
+    id: 'world.ours',
+    name: 'Ours',
+    appearance: { body: { type: 'opaque', color }, numbers: { fill: 'paint' } },
+  });
+
+  async function wearing() {
+    const w = setup();
+    w.values.set('worldThemes', [ours('#203020')]);
+    w.choice.start({ named: null });
+    await w.choice.use(themeById('world.ours'));
+    await settle(5);
+    return w;
+  }
+
+  it('puts the changed theme on the dice', async () => {
+    const w = await wearing();
+    expect(w.user.getFlag(DSN, 'appearance').global.diceColor).toBe('#203020');
+    w.values.set('worldThemes', [ours('#aa3300')]);
+    w.choice.onThemes();
+    await settle(5);
+    await w.choice.settled();
+    expect(w.user.getFlag(DSN, 'appearance').global.diceColor).toBe('#aa3300');
+  });
+
+  it('leaves dice the player changed themselves', async () => {
+    const w = await wearing();
+    const mine = structuredClone(w.user.getFlag(DSN, 'appearance'));
+    mine.global.diceColor = '#0000ff';
+    await w.user.unsetFlag(DSN, 'appearance');
+    await w.user.setFlag(DSN, 'appearance', mine);
+    await settle(5);
+    w.values.set('worldThemes', [ours('#aa3300')]);
+    w.choice.onThemes();
+    await settle(5);
+    await w.choice.settled();
+    expect(w.user.getFlag(DSN, 'appearance').global.diceColor).toBe('#0000ff');
   });
 });
