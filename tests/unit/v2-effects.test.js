@@ -21,6 +21,8 @@ import {
 } from '../../src/v2/effects/classes.js';
 import { scalePoolSizes, stageOf, stageScale, V1_D6_EDGE } from '../../src/v2/effects/stage.js';
 import { TIERS } from '../../src/render/quality.js';
+import { SCENES, meshBorrow } from '../../src/v2/effects/scenes.js';
+import { SCENE_CATALOG } from '../../src/effects/library/scene-catalog.js';
 import { DiceSFX } from '../helpers/dsn-api.js';
 
 const EDGE = 0.04;
@@ -283,7 +285,7 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     const dice3d = { addSFXMode: vi.fn(), addSFXDefaults: vi.fn() };
     const ids = registerEffects(dice3d, DiceSFX);
     expect(ids).toEqual([...Object.keys(EFFECTS).map(sfxId), TRAIL_ID, SPARKS_ID]);
-    expect(Object.keys(EFFECTS).sort()).toEqual([...EFFECT_IDS].sort());
+    expect(Object.keys(EFFECTS).sort()).toEqual([...EFFECT_IDS, ...Object.keys(SCENES)].sort());
     expect(dice3d.addSFXMode).toHaveBeenCalledTimes(ids.length);
     for (const [cls] of dice3d.addSFXMode.mock.calls) expect(cls.prototype).toBeInstanceOf(DiceSFX);
     const [lines] = dice3d.addSFXDefaults.mock.calls[0];
@@ -338,5 +340,47 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
   it('names an effect from its translation, else from its id', () => {
     expect(effectName('glow-pulse', (k) => k)).toBe('Glow Pulse');
     expect(effectName('trail', () => 'Elemental trail')).toBe('Elemental trail');
+  });
+});
+
+describe('v2 crit scenes', () => {
+  it('offers every Dicer 1 crit scene and the random one as Dice So Nice effects', () => {
+    expect(Object.keys(SCENES).sort()).toEqual(
+      [...SCENE_CATALOG.map((s) => s.id), 'scene-random'].sort(),
+    );
+    for (const id of Object.keys(SCENES)) expect(EFFECTS[id]).toBe(SCENES[id]);
+  });
+
+  it('lends the scene the landed die, and puts it back exactly', () => {
+    const scene = new THREE.Scene();
+    const body = new THREE.Group();
+    body.position.set(4, 1, -2);
+    body.quaternion.setFromEuler(new THREE.Euler(0.3, 0.2, 0.1));
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(), new THREE.MeshBasicMaterial());
+    body.add(mesh);
+    scene.add(body);
+    scene.updateMatrixWorld(true);
+    const stage = { scale: 2, toStage: (w, out) => out.copy(w).divideScalar(2) };
+    const borrow = meshBorrow(mesh, stage);
+    expect(borrow.moving).toBe(true);
+    expect(borrow.rest.position.toArray()).toEqual([2, 0.5, -1]);
+    expect(meshBorrow(mesh, stage).moving).toBe(false);
+    borrow.pose(new THREE.Vector3(1, 3, 0), new THREE.Quaternion());
+    borrow.hide(true);
+    expect(body.position.toArray()).toEqual([2, 6, 0]);
+    expect(mesh.visible).toBe(false);
+    borrow.restore();
+    expect(body.position.toArray()).toEqual([4, 1, -2]);
+    expect(body.quaternion.x).toBeCloseTo(
+      new THREE.Quaternion().setFromEuler(new THREE.Euler(0.3, 0.2, 0.1)).x,
+    );
+    expect(mesh.visible).toBe(true);
+    expect(meshBorrow(mesh, stage).moving).toBe(true);
+  });
+
+  it('names the scenes as crit scenes in Dice So Nice`s effect list', () => {
+    expect(
+      effectName('scene-banana-peel', (k) => (k === 'DICER.V2.CritScene' ? 'Crit scene' : k)),
+    ).toBe('Crit scene: Banana Peel');
   });
 });

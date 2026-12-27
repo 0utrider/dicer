@@ -143,7 +143,7 @@ function stub(id, duration) {
         /* nothing handed over */
       }
       if (caught) unswallow(ctx.die);
-      const borrow = borrowDie(ctx.box, ctx.die);
+      const borrow = (ctx.borrowDie ?? borrowDie)(ctx.box, ctx.die);
       if (swallowed && borrow.moving) borrow.hide(true);
       let run = null;
       let gone = false;
