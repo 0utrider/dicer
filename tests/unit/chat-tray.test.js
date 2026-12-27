@@ -12,7 +12,8 @@ import {
   chatTrayShown,
   tintOf,
   tintsFor,
-  dock as dockTray,
+  dock as dockFn,
+  setTrayServices,
   trayProfile,
   flatFormula,
   flatDegree,
@@ -31,6 +32,12 @@ import {
 import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { TRAY_DICE } from '../../src/hand/chunk/tray.js';
 import { setHandDeps } from '../../src/hand/shell.js';
+import { v1TrayServices } from '../../src/ui/chat-tray-v1.js';
+
+const dockTray = (els, loadHand) => {
+  setTrayServices(v1TrayServices(loadHand));
+  return dockFn(els);
+};
 
 let settings;
 let modules;

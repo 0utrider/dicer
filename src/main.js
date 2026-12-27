@@ -685,7 +685,13 @@ Hooks.on('getSceneControlButtons', (c) => {
 });
 
 // The chat dice tray: its lazy chunk docks it under the chat input, or not (chatTray, Dice Tray).
-const dockChat = (e) => dormant || import('./ui/chat-tray.js').then((m) => m.dock(e, loadHand));
+let trayChunk = null;
+const dockChat = (e) =>
+  dormant ||
+  (trayChunk ??= Promise.all([import('./ui/chat-tray.js'), import('./ui/chat-tray-v1.js')]).then(([m, v1]) => {
+    m.setTrayServices(v1.v1TrayServices(() => loadHand(diceBox)));
+    return m;
+  })).then((m) => m.dock(e));
 for (const h of ['renderChatInput', 'renderChatLog']) Hooks.on(h, (a, e) => dockChat(e));
 
 // Typed-in dice: the chat button (manualButton) and the die shapes in Foundry's dice entry window.

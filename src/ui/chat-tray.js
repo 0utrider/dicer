@@ -29,7 +29,6 @@ import {
 
 export { trayProfile, PREFS_FLAG, readPrefs, trayFor, chatFormula, toggleAdv } from '../hand/chunk/tray-dice.js';
 const helperNow = () => trayFor().helper;
-import { handAllowed, handDeps } from '../hand/shell.js';
 import { BUILTIN_THEMES, DIE_TYPES } from '../themes/themes.js';
 import { activeOtherTrays, OTHER_TRAYS } from './other-trays.js';
 
@@ -237,8 +236,17 @@ export function tintsFor(decorateFor, userId) {
 /** What the dock holds while the page lives. */
 let state = { counts: {}, modifier: 0, adv: 0 };
 let dockEl = null;
-let loader = null; // main.js's loadHand
 let hooked = false;
+let services = {};
+
+/**
+ * What the bar needs from the dice engine, given by the entry that docks it: `canThrow()`,
+ * `tints(userId)` ({die: {body, number}} or null), `throwTray(choice)`, `assign(target, themeId)`,
+ * `browse()` and `thumbnail(theme, die)`. Missing ones leave that part out.
+ */
+export function setTrayServices(next = {}) {
+  services = { ...next };
+}
 
 /** Test seam: forgets the dock and the selection. */
 export function _resetChatTray() {
@@ -247,7 +255,6 @@ export function _resetChatTray() {
   panelTab = 'bag';
   bagSlot = 'all';
   bagAll = false;
-  loader = null;
   hooked = false;
   state = { counts: {}, modifier: 0, adv: 0 };
 }
@@ -256,7 +263,7 @@ const getSetting = (k) => globalThis.game.settings.get('dicer', k);
 /** Throwing by hand is offered: the engine is up and this user may roll by hand. */
 const canThrow = () => {
   try {
-    return !!handDeps() && handAllowed(globalThis.game.user, getSetting);
+    return services.canThrow?.() === true;
   } catch {
     return false;
   }
@@ -390,14 +397,18 @@ function paint({ syncModifier = true } = {}) {
 /** Tints the die buttons as this user's dice look (CSS vars; none: the plain style). */
 function tint() {
   if (!dockEl) return;
-  const deps = handDeps();
-  const tints = deps?.decorateFor ? tintsFor(deps.decorateFor, globalThis.game.user?.id) : {};
+  let tints = null;
+  try {
+    tints = services.tints?.(globalThis.game.user?.id) ?? null;
+  } catch {
+    tints = null;
+  }
   for (const el of dockEl.querySelectorAll('.dicer-chat-tray-die')) {
-    const t = tints[el.dataset.die];
+    const t = tints?.[el.dataset.die];
     el.style.setProperty('--dicer-ct-body', t?.body ?? '');
     el.style.setProperty('--dicer-ct-num', t?.number ?? '');
   }
-  dockEl.dataset.tinted = deps ? '1' : '';
+  dockEl.dataset.tinted = tints ? '1' : '';
 }
 
 const modeOf = () => coreMode();
@@ -476,12 +487,11 @@ function choiceFor(key) {
 
 /** Throws by hand through the hand chunk's tray (overlay, resolve, post); the set clears once posted. */
 async function throwByHand(key) {
-  if (!canThrow() || !loader) return;
+  if (!canThrow() || !services.throwTray) return;
   const choice = choiceFor(key);
   if (!formulaFromCounts(choice.counts, 0)) return;
   try {
-    const m = await loader();
-    const msg = await m?.throwTray(choice);
+    const msg = await services.throwTray(choice);
     if (msg && !key) {
       clear();
       paint();
@@ -646,11 +656,11 @@ async function starLook(id) {
 /** Fills the bag's tiles with pictures, one at a time, while the panel is open. Never throws. */
 async function bagThumbnails(panel, byId, die) {
   try {
-    const tb = await import('./theme-browser.js');
+    if (!services.thumbnail) return;
     for (const img of panel.querySelectorAll('img[data-thumb]')) {
       if (!panel.isConnected) return;
       const theme = byId.get(img.dataset.thumb);
-      const url = theme ? await tb.bagThumbnail?.(theme, die) : null;
+      const url = theme ? await services.thumbnail(theme, die) : null;
       if (!url || !panel.isConnected) continue;
       img.src = url;
       img.hidden = false;
@@ -664,11 +674,10 @@ async function bagThumbnails(panel, byId, die) {
 /** A pick in the bag: the theme browser's own assignment (loaded on the first pick), then the tint. */
 async function onBag(target) {
   try {
-    const tb = await import('./theme-browser.js');
-    if (target.dataset.bagAct === 'browse') return void tb.openThemeBrowser?.();
+    if (target.dataset.bagAct === 'browse') return void services.browse?.();
     const slot = target.dataset.bag ?? bagSlot;
     const value = target.dataset.bagTheme ?? target.value;
-    await tb.assignTarget(slot === 'all' ? 'default' : `die:${slot}`, value || null);
+    await services.assign?.(slot === 'all' ? 'default' : `die:${slot}`, value || null);
     tint();
     if (dockEl?.querySelector('.dicer-chat-tray-bag')) openBag(slot); // show the new pick
   } catch (err) {
@@ -920,9 +929,8 @@ function textareaOf(els) {
  * change): built once, then moved after the chat form wherever Foundry put the textarea (sidebar,
  * popout, notifications); removed when not shown (chatTrayShown). `loadHand`: main.js's.
  */
-export function dock(els, loadHand) {
+export function dock(els) {
   try {
-    if (loadHand) loader = loadHand;
     if (!hooked) {
       hooked = true;
       // This user's look changed (theme setting mirrored into the flag, a GM push): repaint.
