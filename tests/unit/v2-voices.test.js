@@ -14,6 +14,7 @@ import {
   PET_SOUNDS,
   petActionSound,
   petSoundUrl,
+  pitchSound,
   registerVoiceSettings,
 } from '../../src/v2/sounds/voices.js';
 import { TabletopObject } from '../helpers/dsn-api.js';
@@ -155,5 +156,45 @@ describe('v2 rendered sounds: v1`s synthesized sounds as files', () => {
     expect(voice).toHaveBeenLastCalledWith('frog', 'pet', 'plain', undefined);
     pet.act('no-such-pose');
     expect(voice).toHaveBeenCalledTimes(3);
+  });
+});
+
+describe('v2 pet voice pitch', () => {
+  it('plays a pet`s voice at its owner`s pitch, kept between 0.5 and 2', async () => {
+    const node = { playbackRate: { value: 1 } };
+    const helper = { play: vi.fn(async () => ({ sourceNode: node })) };
+    const voices = createVoices({
+      getDice3d: () => ({ box: { volume: 1 } }),
+      getSetting: () => true,
+      getHelper: () => helper,
+    });
+    expect(voices.pet('owl', 'throw', null, undefined, 1, 1.5)).toBe(true);
+    await new Promise((r) => setTimeout(r));
+    expect(node.playbackRate.value).toBe(1.5);
+    voices.pet('owl', 'throw', null, undefined, 1, 9);
+    await new Promise((r) => setTimeout(r));
+    expect(node.playbackRate.value).toBe(2);
+  });
+
+  it('leaves the voice alone at pitch 1, or with no pitch', async () => {
+    const node = { playbackRate: { value: 1 } };
+    const sound = { sourceNode: node };
+    const helper = { play: vi.fn(async () => sound) };
+    const voices = createVoices({
+      getDice3d: () => ({ box: { volume: 1 } }),
+      getSetting: () => true,
+      getHelper: () => helper,
+    });
+    node.playbackRate.value = 0.9;
+    voices.pet('owl', 'throw');
+    voices.pet('owl', 'throw', null, undefined, 1, 1);
+    await new Promise((r) => setTimeout(r));
+    expect(node.playbackRate.value).toBe(0.9);
+  });
+
+  it('sets the rate on a streamed sound`s element, without keeping its pitch', () => {
+    const element = { playbackRate: 1, preservesPitch: true };
+    pitchSound({ sourceNode: {}, element }, 0.6);
+    expect(element).toEqual({ playbackRate: 0.6, preservesPitch: false });
   });
 });

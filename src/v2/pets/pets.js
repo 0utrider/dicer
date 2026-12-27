@@ -10,7 +10,7 @@ import { summarize } from '../../pet/chunk/reaction.js';
 import { KIND_FOOTPRINT, PET_HEIGHT } from '../../pet/chunk/resting.js';
 import { ENTER_MS, EXIT_MS, REACT_MS, REST_HOP_MS, THROW_MS } from '../../pet/chunk/timeline.js';
 import { readPet } from '../../pet/pet-for.js';
-import { shows } from '../../ui/pet-window.js';
+import { readPitch, shows } from '../../ui/pet-window.js';
 import { createWardrobe } from './wardrobe.js';
 
 const MODULE = 'dicer';
@@ -440,7 +440,14 @@ export function createPets({
       clearTimer,
       wardrobe,
       voice: (kind, phase, reaction, sound) =>
-        void voices?.pet(kind, phase, reaction, sound, ANSWERS.has(phase) ? volume : 1),
+        void voices?.pet(
+          kind,
+          phase,
+          reaction,
+          sound,
+          ANSWERS.has(phase) ? volume : 1,
+          readPitch(user),
+        ),
       ...(now && { now }),
     });
   }

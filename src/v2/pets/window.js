@@ -1,9 +1,17 @@
 import { PET_KINDS, readPet } from '../../pet/pet-for.js';
-import { buildPetForm, controlValue, petPlayers, savePet, shows } from '../../ui/pet-window.js';
+import {
+  buildPetForm,
+  controlValue,
+  petPlayers,
+  pitchText,
+  readPitch,
+  savePet,
+  shows,
+} from '../../ui/pet-window.js';
 
 const MODULE = 'dicer';
 const HEX6 = /^#[0-9a-f]{6}$/;
-export const UNPORTED = '.dicer-pet-pitch, .dicer-pet-catch, .dicer-pet-preview';
+export const UNPORTED = '.dicer-pet-catch, .dicer-pet-preview';
 
 const read = (settings, key) => {
   try {
@@ -21,7 +29,7 @@ export function petForm(
     settings = globalThis.game?.settings,
   } = {},
 ) {
-  const form = buildPetForm({ ...readPet(user), ...shows(user) }, {
+  const form = buildPetForm({ ...readPet(user), pitch: readPitch(user), ...shows(user) }, {
     allowed: read(settings, 'petsAllowed') !== false,
     hidden: read(settings, 'showPets') === false || shows(self).showPets === false,
     players: petPlayers(self, users),
@@ -43,7 +51,8 @@ export function wirePetForm(
   },
 ) {
   const mirror = (el) => {
-    if (el?.type === 'range') el.nextElementSibling.textContent = el.value;
+    if (el?.type === 'range')
+      el.nextElementSibling.textContent = el.matches('[data-pet-pitch]') ? pitchText(el.value) : el.value;
     if (!el?.matches?.('[data-pet-color]')) return null;
     const v = String(el.value).trim().toLowerCase();
     if (!HEX6.test(v)) return null;
@@ -82,6 +91,11 @@ export function wirePetForm(
     const key = el?.closest?.('[data-setting]')?.dataset.setting;
     if (key) {
       await onSetting(key, el);
+      return;
+    }
+    if (el?.matches?.('[data-pet-pitch]')) {
+      const pitch = Math.min(2, Math.max(0.5, Number(el.value) || 1));
+      if (!(await save({ pitch }, getTarget()))) rerender();
       return;
     }
     if (el?.matches?.('[data-pet-natural]')) {

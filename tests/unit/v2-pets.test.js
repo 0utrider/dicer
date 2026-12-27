@@ -444,13 +444,23 @@ describe('v2 pets and the rolls', () => {
     await settle(t);
     t.pets.onRollStart('m1', { user: t.other });
     t.tick(ACTION_MS.enter + 1);
-    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'throw', 'plain', undefined, 0.5);
+    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'throw', 'plain', undefined, 0.5, 1);
     const loud = Object.assign(die('basic'), { volume: 1 });
     const quiet = Object.assign(die('basic'), { volume: 0.2 });
     t.pets.onResult({ dice: quiet, type: 'd20', result: 20 });
     t.pets.onResult({ dice: loud, type: 'd6', result: 3 });
     t.tick(250);
-    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'react', 'crit', undefined, 0.2);
+    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'react', 'crit', undefined, 0.2, 1);
+  });
+
+  it('speaks in its owner`s voice pitch', async () => {
+    const me = user('me', { kind: 'cat', spot: { x: 0.5, y: 0.5 } });
+    const other = user('a', { kind: 'owl', spot: { x: 0.5, y: 0.5 }, pitch: 1.6 });
+    const t = table({ users: [me, other] });
+    await settle(t);
+    t.pets.onRollStart('m1', { user: other });
+    t.tick(ACTION_MS.enter + 1);
+    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'throw', 'plain', undefined, 1, 1.6);
   });
 
   it('the roller`s pet comes, throws, reacts once the dice have landed, then rests', async () => {
@@ -463,12 +473,12 @@ describe('v2 pets and the rolls', () => {
     expect(owl.action).toBe('enter');
     t.tick(ACTION_MS.enter + 1);
     expect(owl.action).toBe('throw');
-    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'throw', 'plain', undefined, 1);
+    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'throw', 'plain', undefined, 1, 1);
     t.pets.onResult({ dice: die('basic'), type: 'd20', result: 20 });
     t.pets.onResult({ dice: die('basic'), type: 'd6', result: 3 });
     t.tick(250);
     expect(owl.action).toBe('react');
-    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'react', 'crit', undefined, 1);
+    expect(t.voices.pet).toHaveBeenLastCalledWith('owl', 'react', 'crit', undefined, 1, 1);
     t.tick(ACTION_MS.react + 1);
     expect(owl.action).toBeNull();
     expect(owl.object.persistent).toBe(true);
@@ -520,7 +530,7 @@ describe('v2 pets and the rolls', () => {
     expect(cat.action).toBeNull();
     t.pets.onResult({ dice: die('ice', [0, 0, near]), type: 'd6', result: 2 });
     expect(cat.action).toBe('shiver');
-    expect(t.voices.pet).toHaveBeenLastCalledWith('cat', 'shiver', 'plain', 'petShiver', 1);
+    expect(t.voices.pet).toHaveBeenLastCalledWith('cat', 'shiver', 'plain', 'petShiver', 1, 1);
     t.c.advance(ACTION_MS.shiver + 1);
     cat.object.emit(EVENT.FRAME, {});
     t.pets.onResult({ dice: die('fire', [near, 0, 0]), type: 'd6', result: 2 });

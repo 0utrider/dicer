@@ -62,12 +62,30 @@ describe('v2 pet window: v1`s Your pet window on DsN', () => {
     expect(form.querySelector('button[type=submit]')).toBeNull();
   });
 
-  it('leaves out what v2 has no counterpart for: voice pitch, the die catch and the preview throw', () => {
+  it('leaves out what v2 has no counterpart for: the die catch and the preview throw', () => {
     const { settings } = settingsStore();
     const form = petForm(user('me', { kind: 'owl' }), { self: user('me'), users: [], settings });
     expect(form.querySelectorAll(UNPORTED).length).toBe(0);
+    expect(form.querySelector('[data-pet-pitch]')).not.toBeNull();
     expect(form.querySelector('[data-pet-natural]')).not.toBeNull();
     expect(form.querySelectorAll('[data-pet-color]').length).toBe(2);
+  });
+
+  it('shows the player`s voice pitch and saves a new one on the pet, kept between 0.5 and 2', async () => {
+    const { settings } = settingsStore();
+    const me = user('me', { kind: 'owl', pitch: 1.4 });
+    const form = petForm(me, { self: me, users: [], settings });
+    document.body.replaceChildren(form);
+    const slider = form.querySelector('[data-pet-pitch]');
+    expect(slider.value).toBe('1.4');
+    expect(slider.nextElementSibling.textContent).toBe('×1.40');
+    wirePetForm(form, { getTarget: () => me, setTarget: vi.fn(), rerender: vi.fn(), settings });
+    slider.value = '0.75';
+    fire(slider, 'input');
+    expect(slider.nextElementSibling.textContent).toBe('×0.75');
+    fire(slider, 'change');
+    await settle();
+    expect(me.setFlag).toHaveBeenLastCalledWith('dicer', 'pet', { kind: 'owl', pitch: 0.75 });
   });
 
   it('holds the player`s pet settings that v2 registers, out of Foundry`s own settings list', () => {

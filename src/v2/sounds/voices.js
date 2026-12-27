@@ -75,6 +75,18 @@ export function petActionSound(action, reaction, sound) {
   return PET_ACTION_SOUND[action] ?? null;
 }
 
+export const petRate = (rate) =>
+  typeof rate === 'number' && Number.isFinite(rate) ? Math.min(2, Math.max(0.5, rate)) : 1;
+
+export function pitchSound(sound, rate) {
+  const node = sound?.sourceNode;
+  if (node?.playbackRate && 'value' in node.playbackRate) node.playbackRate.value = rate;
+  else if (sound?.element) {
+    sound.element.preservesPitch = false;
+    sound.element.playbackRate = rate;
+  }
+}
+
 export function createVoices({
   getDice3d = () => globalThis.game?.dice3d,
   getSetting = (key) => globalThis.game.settings.get(MODULE, key),
@@ -91,11 +103,12 @@ export function createVoices({
     const v = Number(getDice3d()?.box?.volume);
     return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
   };
-  function play(src, share = 1) {
+  function play(src, share = 1, rate = 1) {
     const v = volume() * share;
     if (!src || !(v > 0)) return false;
     try {
-      getHelper()?.play({ src, volume: v, autoplay: true, loop: false }, false);
+      const sound = getHelper()?.play({ src, volume: v, autoplay: true, loop: false }, false);
+      if (rate !== 1) Promise.resolve(sound).then((s) => pitchSound(s, rate)).catch(() => {});
       return true;
     } catch (err) {
       console.warn(`dicer: cannot play ${src}`, err);
@@ -105,8 +118,9 @@ export function createVoices({
   return {
     effectSound: (sound) =>
       on('effectSounds') ? (sound?.src ?? fxSoundUrl(sound?.builtin)) : null,
-    pet: (kind, action, reaction, sound, share) =>
-      on('petSounds') && play(petSoundUrl(kind, petActionSound(action, reaction, sound)), share),
+    pet: (kind, action, reaction, sound, share, rate) =>
+      on('petSounds') &&
+      play(petSoundUrl(kind, petActionSound(action, reaction, sound)), share, petRate(rate)),
   };
 }
 
