@@ -42,6 +42,7 @@ import {
 import { dsnAppearance } from './themes/dsn-look.js';
 import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
 import { registerDuality } from './themes/duality.js';
+import { registerFaceSystems } from './themes/faces.js';
 import { registerIconSystems } from './themes/icons.js';
 import { themeById } from './themes/library.js';
 import { carryThemes } from './themes/migrate.js';
@@ -74,6 +75,7 @@ export function onDiceSoNiceReady(dice3d) {
   }
   try {
     registerIconSystems(dice3d, DiceSystem);
+    registerFaceSystems(dice3d, DiceSystem);
   } catch (err) {
     console.error('dicer: cannot register the d20 icons', err);
   }

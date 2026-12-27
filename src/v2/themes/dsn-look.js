@@ -5,6 +5,7 @@ import { detailSettingsOf } from '../materials/details.js';
 import { labelInkOf } from '../materials/inks.js';
 import { hookSettingOf } from '../materials/hooks.js';
 import { settingDefaults } from '../materials/defaults.js';
+import { FACE_VALUES, facePackOf, faceSystemId } from './faces.js';
 import { fontFamilyOf } from './fonts.js';
 import {
   coinPackOf,
@@ -166,5 +167,9 @@ function buildAppearance(theme) {
   if (pips) out.d6 = { ...(out.d6 ?? out.global), system: pipSystemId(pips) };
   const coin = coinPackOf(theme.perType?.d2 ?? theme.appearance);
   if (coin) out.d2 = { ...(out.d2 ?? out.global), system: coinSystemId(coin) };
+  for (const type of Object.keys(FACE_VALUES)) {
+    const pack = facePackOf(theme.perType?.[type] ?? theme.appearance);
+    if (pack?.faces[type]) out[type] = { ...(out[type] ?? out.global), system: faceSystemId(pack) };
+  }
   return out;
 }

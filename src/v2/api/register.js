@@ -3,6 +3,7 @@ import { userTheme } from '../themes/choice.js';
 import { acceptThemeIds, createDamageThemes } from '../themes/damage.js';
 import { forgetLooks } from '../themes/dsn-look.js';
 import { loadThemeFonts } from '../themes/fonts.js';
+import { registerFaceSystems } from '../themes/faces.js';
 import { registerIconSystems } from '../themes/icons.js';
 import { tableThemes, themeById, THEMES_HOOK } from '../themes/library.js';
 import { themeOf } from '../effects/reactions.js';
@@ -59,6 +60,7 @@ export function registerThemeApi(
     forgetLooks();
     finder.forget();
     registerIconSystems(dice3d, DiceSystem, tableThemes());
+    registerFaceSystems(dice3d, DiceSystem, tableThemes());
     later();
   };
   hooks.on(THEMES_HOOK, onThemes);
