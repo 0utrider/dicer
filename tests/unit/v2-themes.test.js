@@ -21,7 +21,7 @@ describe('v2 themes as DsN looks (DsN 5.9)', () => {
       for (const part of Object.values(dsnAppearance(t))) {
         expect(
           Object.keys(part)
-            .filter((k) => k !== 'labelInk' && k !== 'labelInkSettings')
+            .filter((k) => !['labelInk', 'labelInkSettings', 'fontScale'].includes(k))
             .sort(),
         ).toEqual([
           'colorset',
@@ -304,5 +304,64 @@ describe('v2 theme browser', () => {
   it('searches by name', () => {
     expect(matching(BUILTIN_THEMES, '  ').length).toBe(BUILTIN_THEMES.length);
     expect(matching(BUILTIN_THEMES, 'MOON').map((t) => t.id)).toEqual(['pearl-moon', 'blood-moon']);
+  });
+});
+
+describe('v2 number size and pip, coin dice', () => {
+  it('scales every die`s numbers by the theme`s number size, and leaves DsN`s sizes alone at 1', async () => {
+    const { fontScaleOf, FONT_SCALE } = await import('../../src/v2/themes/dsn-look.js');
+    expect(fontScaleOf(1)).toBeNull();
+    expect(fontScaleOf(undefined)).toBeNull();
+    const big = fontScaleOf(1.2);
+    expect(big.d20).toBe(1.2);
+    expect(big.d6).toBe(1.56);
+    expect(Object.keys(big)).toEqual(Object.keys(FONT_SCALE));
+  });
+
+  it('knows a theme with bigger numbers is in use, and not once the sizes differ', () => {
+    const theme = BUILTIN_THEMES.find((t) => t.appearance.numbers.size !== 1);
+    const look = dsnAppearance(theme);
+    expect(look.global.fontScale).toBeDefined();
+    expect(themeInUse(look, [theme])).toBe(theme.id);
+    const plain = structuredClone(look);
+    for (const part of Object.values(plain)) delete part.fontScale;
+    expect(themeInUse(plain, [theme])).toBeNull();
+  });
+
+  it('wears the pip d6 and coin d2 dice systems of the themes that use them', () => {
+    const theme = structuredClone(BUILTIN_THEMES[0]);
+    theme.id = 'pips-test';
+    theme.appearance.numbers.pips = true;
+    theme.appearance.numbers.coin = 'sun-moon';
+    const look = dsnAppearance(theme);
+    expect(look.d6.system).toMatch(/^dicer-pips-/);
+    expect(look.d2.system).toMatch(/^dicer-coin-sun-moon-/);
+    expect(look.global.system).not.toMatch(/^dicer-/);
+  });
+
+  it('adds the pip and coin dice systems once, with glyph labels from the icon font', async () => {
+    const { registerIconSystems, pipLabels, coinLabels } =
+      await import('../../src/v2/themes/icons.js');
+    const theme = structuredClone(BUILTIN_THEMES[0]);
+    theme.appearance.numbers.pips = true;
+    theme.appearance.numbers.coin = 'heads-tails';
+    const presets = [];
+    const dice3d = { addSystem: vi.fn(), addDicePreset: (p) => presets.push(p) };
+    class DiceSystem {
+      constructor(id, name) {
+        Object.assign(this, { id, name });
+      }
+    }
+    const ids = registerIconSystems(dice3d, DiceSystem, [theme], (k) => k);
+    expect(registerIconSystems(dice3d, DiceSystem, [theme], (k) => k)).toEqual([]);
+    const pips = presets.find((p) => p.type === 'd6');
+    const coin = presets.find((p) => p.type === 'd2');
+    expect(pips.labels).toEqual(pipLabels());
+    expect(pips.labels.map((c) => c.charCodeAt(0))).toEqual([
+      0xe010, 0xe011, 0xe012, 0xe013, 0xe014, 0xe015,
+    ]);
+    expect(coin.labels).toEqual(coinLabels({ coin: 'heads-tails' }));
+    expect(pips.font).toMatch(/Dicer Icons$/);
+    expect(ids.some((id) => id.startsWith('dicer-pips-'))).toBe(true);
   });
 });

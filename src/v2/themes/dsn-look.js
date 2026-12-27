@@ -6,9 +6,45 @@ import { labelInkOf } from '../materials/inks.js';
 import { hookSettingOf } from '../materials/hooks.js';
 import { settingDefaults } from '../materials/defaults.js';
 import { fontFamilyOf } from './fonts.js';
-import { iconPackOf, iconSystemId, isRounded } from './icons.js';
+import {
+  coinPackOf,
+  coinSystemId,
+  iconPackOf,
+  iconSystemId,
+  isRounded,
+  pipPackOf,
+  pipSystemId,
+} from './icons.js';
 
 const pct = (v) => Math.round(v * 100);
+
+export const FONT_SCALE = Object.freeze({
+  d2: 1,
+  d4: 1,
+  d6: 1.3,
+  d8: 1.1,
+  d10: 1,
+  d12: 1.1,
+  d14: 0.5,
+  d16: 0.5,
+  d20: 1,
+  d24: 1,
+  d30: 0.75,
+  d3: 1.3,
+  d5: 1,
+  d7: 0.5,
+  df: 2,
+  d100: 0.75,
+  d1000: 0.55,
+  d10000: 0.45,
+});
+
+export function fontScaleOf(size) {
+  if (typeof size !== 'number' || !Number.isFinite(size) || size === 1) return null;
+  return Object.fromEntries(
+    Object.entries(FONT_SCALE).map(([type, v]) => [type, Math.round(v * size * 1000) / 1000]),
+  );
+}
 
 export function materialSettingsOf(a) {
   const b = a.body;
@@ -54,11 +90,13 @@ export function dsnLook(a) {
   const lined = !!a.numbers.outline && a.numbers.outlineWidth > 0;
   const width = !hollow && lined ? outlineWidthOf(a.numbers.outlineWidth) : 1;
   const ink = labelInkOf(a.numbers.fill);
+  const fontScale = fontScaleOf(a.numbers.size);
   return {
     colorset: 'custom',
     system: isRounded(a) ? 'rounded' : 'standard',
     texture: 'none',
     font: fontFamilyOf(a.numbers.font),
+    ...(fontScale ? { fontScale } : {}),
     diceColor: a.body.color,
     edgeColor: a.body.color,
     labelColor: hollow ? a.body.color : readable.fill,
@@ -94,6 +132,7 @@ export const solidLook = (look) => ({
   ...UNSET,
   ...look,
   labelInkSettings: look.labelInkSettings ?? {},
+  fontScale: look.fontScale ?? { ...FONT_SCALE },
   materialSettings: { ...settingDefaults(look.material), ...look.materialSettings },
 });
 
@@ -123,5 +162,9 @@ function buildAppearance(theme) {
   for (const [type, a] of Object.entries(theme.perType ?? {})) out[type] = dsnLook(a);
   const pack = iconPackOf(theme.perType?.d20 ?? theme.appearance);
   if (pack) out.d20 = { ...(out.d20 ?? out.global), system: iconSystemId(pack) };
+  const pips = pipPackOf(theme.perType?.d6 ?? theme.appearance);
+  if (pips) out.d6 = { ...(out.d6 ?? out.global), system: pipSystemId(pips) };
+  const coin = coinPackOf(theme.perType?.d2 ?? theme.appearance);
+  if (coin) out.d2 = { ...(out.d2 ?? out.global), system: coinSystemId(coin) };
   return out;
 }

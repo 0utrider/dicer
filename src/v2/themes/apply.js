@@ -1,6 +1,6 @@
 import { REACTIONS_SETTING, settingDefaults } from '../materials/defaults.js';
 import { INK_SETTING_DEFAULTS } from '../materials/inks.js';
-import { dsnAppearance, UNSET } from './dsn-look.js';
+import { dsnAppearance, FONT_SCALE, UNSET } from './dsn-look.js';
 import { themesFor } from './library.js';
 
 export const DSN = 'dice-so-nice';
@@ -23,8 +23,11 @@ function sameLook(theme, mine) {
       if (!sameSettings(settingDefaults(theme.material), value, mine.materialSettings))
         return false;
     } else if (key === 'labelInkSettings') continue;
+    else if (key === 'fontScale') continue;
     else if (!(key in UNSET) && !equal(value, mine[key])) return false;
   }
+  const scale = (look) => JSON.stringify(look.fontScale ?? FONT_SCALE);
+  if (scale(theme) !== scale(mine)) return false;
   const ink = INK_SETTING_DEFAULTS[theme.labelInk] ?? {};
   return (
     Object.entries(UNSET).every(([k, unset]) => equal(theme[k] ?? unset, mine[k] ?? unset)) &&

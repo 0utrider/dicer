@@ -1,6 +1,13 @@
 import { writeFileSync } from 'node:fs';
 import opentype from 'opentype.js';
 import { ICON_CHARS, ICON_PATHS } from '../src/render/extras/icons.js';
+import {
+  COIN_CHARS,
+  COIN_PATHS,
+  COIN_RULES,
+  PIP_CHARS,
+  PIP_PATHS,
+} from '../src/render/extras/glyphs.js';
 
 const OUT = 'assets/fonts/DicerIcons.otf';
 const SIZE = 760;
@@ -87,13 +94,14 @@ const reversed = (sub) => ({
   segs: sub.segs.map((seg) => [...seg].reverse()).reverse(),
 });
 
-function glyphPath(d) {
+function glyphPath(d, rule = null) {
   const subs = subpaths(d);
   const polys = subs.map(polygon);
   const path = new opentype.Path();
   const pt = ([x, y]) => [x * S, (100 - y) * S];
   subs.forEach((sub, n) => {
-    const depth = polys.filter((poly, m) => m !== n && inside(polys[n][0], poly)).length;
+    const depth =
+      rule === 'union' ? 0 : polys.filter((poly, m) => m !== n && inside(polys[n][0], poly)).length;
     const clockwise = area(polys[n].map(pt)) < 0;
     const fixed = clockwise === (depth % 2 === 0) ? sub : reversed(sub);
     path.moveTo(...pt(fixed.segs[0][0]));
@@ -114,15 +122,19 @@ const glyphs = [
     path: new opentype.Path(),
   }),
 ];
-for (const [id, d] of Object.entries(ICON_PATHS))
+const add = (name, char, d, rule) =>
   glyphs.push(
     new opentype.Glyph({
-      name: id.replace(/[^a-z]/g, ''),
-      unicode: ICON_CHARS[id].charCodeAt(0),
+      name,
+      unicode: char.charCodeAt(0),
       advanceWidth: SIZE,
-      path: glyphPath(d),
+      path: glyphPath(d, rule),
     }),
   );
+for (const [id, d] of Object.entries(ICON_PATHS)) add(id.replace(/[^a-z]/g, ''), ICON_CHARS[id], d);
+PIP_PATHS.forEach((d, i) => add(`pips${i + 1}`, PIP_CHARS[i], d));
+for (const [id, d] of Object.entries(COIN_PATHS))
+  add(`coin${id}`, COIN_CHARS[id], d, COIN_RULES[id]);
 
 const font = new opentype.Font({
   familyName: 'Dicer Icons',
@@ -133,4 +145,4 @@ const font = new opentype.Font({
   glyphs,
 });
 writeFileSync(OUT, Buffer.from(font.toArrayBuffer()));
-console.log(`${OUT}: ${glyphs.length - 1} icons`);
+console.log(`${OUT}: ${glyphs.length - 1} glyphs`);

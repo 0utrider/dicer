@@ -110,14 +110,14 @@ export const COIN_PATHS = Object.freeze({
   moon: crescent(),
 });
 /** Fill rule per motif: the wreath's leaves overlap its stems (each part filled on its own). */
-const COIN_RULES = { tails: 'union' };
+export const COIN_RULES = Object.freeze({ tails: 'union' });
 
 /** Coin motif chars (private use, clear of the icons and pips). */
 export const COIN_CHARS = Object.freeze(
   Object.fromEntries(Object.keys(COIN_PATHS).map((id, i) => [id, String.fromCharCode(0xe020 + i)])),
 );
 /** The motif pair of each coin option: [value 1, value 2]. */
-const COIN_PAIRS = { 'heads-tails': ['heads', 'tails'], 'sun-moon': ['sun', 'moon'] };
+export const COIN_PAIRS = Object.freeze({ 'heads-tails': ['heads', 'tails'], 'sun-moon': ['sun', 'moon'] });
 
 /**
  * The face labels with pips (a plain d6, numbers.pips) or the coin motif pair (the d2,

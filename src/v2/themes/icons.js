@@ -1,4 +1,5 @@
 import { ICON_IDS } from '../../look/appearance.js';
+import { COIN_CHARS, COIN_PAIRS, PIP_CHARS } from '../../render/extras/glyphs.js';
 import { GROUP } from '../sounds/register.js';
 import { BUILTIN_THEMES } from '../../themes/themes.js';
 import { FONTS, fontFamilyOf } from './fonts.js';
@@ -15,12 +16,26 @@ export function iconsOf(a) {
 
 export const isRounded = (a) => (a?.edges?.radius ?? 0) > 0;
 
+const packFont = (a) => {
+  const own = a?.numbers?.font;
+  return Object.hasOwn(FONTS, own) || /^(file|css):/.test(own) ? own : 'serif';
+};
+
 export function iconPackOf(a) {
   const icons = iconsOf(a);
   if (!icons) return null;
-  const own = a.numbers.font;
-  const font = Object.hasOwn(FONTS, own) || /^(file|css):/.test(own) ? own : 'serif';
-  return { ...icons, font, rounded: isRounded(a) };
+  return { ...icons, font: packFont(a), rounded: isRounded(a) };
+}
+
+export function pipPackOf(a) {
+  return a?.numbers?.pips === true ? { font: packFont(a), rounded: isRounded(a) } : null;
+}
+
+export function coinPackOf(a) {
+  const coin = a?.numbers?.coin;
+  return Object.hasOwn(COIN_PAIRS, coin ?? '')
+    ? { coin, font: packFont(a), rounded: isRounded(a) }
+    : null;
 }
 
 const fontSlug = (font) =>
@@ -30,6 +45,16 @@ export const iconSystemId = ({ crit, fumble, font = 'serif', rounded = true }) =
   `dicer-icons-${crit ?? 'none'}-${fumble ?? 'none'}-${fontSlug(font)}${rounded ? '' : '-sharp'}`;
 
 export const iconPackFont = ({ font = 'serif' }) => `${fontFamilyOf(font)}, ${ICON_FONT}`;
+
+const sharp = (rounded) => (rounded ? '' : '-sharp');
+export const pipSystemId = ({ font = 'serif', rounded = true }) =>
+  `dicer-pips-${fontSlug(font)}${sharp(rounded)}`;
+export const coinSystemId = ({ coin, font = 'serif', rounded = true }) =>
+  `dicer-coin-${coin}-${fontSlug(font)}${sharp(rounded)}`;
+export const PIP_FONT_SCALE = 2;
+export const COIN_FONT_SCALE = 1.8;
+export const pipLabels = () => [...PIP_CHARS];
+export const coinLabels = ({ coin }) => COIN_PAIRS[coin].map((id) => COIN_CHARS[id]);
 
 export function iconLabels({ crit, fumble }) {
   const labels = Array.from({ length: 20 }, (_, i) => String(i + 1));
@@ -48,7 +73,24 @@ export function iconCombos(themes = BUILTIN_THEMES) {
   return [...combos.values()];
 }
 
+export function glyphCombos(themes = BUILTIN_THEMES) {
+  const combos = new Map();
+  for (const theme of themes)
+    for (const a of [theme.appearance, ...Object.values(theme.perType ?? {})]) {
+      const pips = pipPackOf(a);
+      if (pips) combos.set(pipSystemId(pips), { kind: 'pips', ...pips });
+      const coin = coinPackOf(a);
+      if (coin) combos.set(coinSystemId(coin), { kind: 'coin', ...coin });
+    }
+  return [...combos.values()];
+}
+
 const registered = new WeakMap();
+
+const fontName = (pack, localize) =>
+  Object.hasOwn(FONTS, pack.font)
+    ? localize(`DICER.Appearance.FontKind.${pack.font}`)
+    : fontFamilyOf(pack.font).replace(/^Dicer x/, '');
 
 /** Adds the dice systems whose d20 shows these themes' icons, each one once. */
 export function registerIconSystems(
@@ -68,16 +110,33 @@ export function registerIconSystems(
       .filter(Boolean)
       .map((icon) => localize(`DICER.Appearance.Icon.${icon}`))
       .join(', ');
-    const font = Object.hasOwn(FONTS, pack.font)
-      ? localize(`DICER.Appearance.FontKind.${pack.font}`)
-      : fontFamilyOf(pack.font).replace(/^Dicer x/, '');
-    const name = `${localize('DICER.V2.Icons')}: ${names} (${font})`;
+    const name = `${localize('DICER.V2.Icons')}: ${names} (${fontName(pack, localize)})`;
     const system = new DiceSystem(id, name, 'default', GROUP);
     system.setMesh?.(pack.rounded ? 'rounded' : 'chamfered');
     dice3d.addSystem(system);
     dice3d.addDicePreset({
       type: 'd20',
       labels: iconLabels(pack),
+      system: id,
+      font: iconPackFont(pack),
+    });
+    ids.push(id);
+  }
+  for (const pack of glyphCombos(themes)) {
+    const pips = pack.kind === 'pips';
+    const id = pips ? pipSystemId(pack) : coinSystemId(pack);
+    if (known.has(id)) continue;
+    known.add(id);
+    const kind = pips
+      ? localize('DICER.Appearance.Numbers.Pips')
+      : localize(`DICER.Appearance.Coin.${pack.coin}`);
+    const system = new DiceSystem(id, `${kind} (${fontName(pack, localize)})`, 'default', GROUP);
+    system.setMesh?.(pack.rounded ? 'rounded' : 'chamfered');
+    dice3d.addSystem(system);
+    dice3d.addDicePreset({
+      type: pips ? 'd6' : 'd2',
+      labels: pips ? pipLabels() : coinLabels(pack),
+      fontScale: pips ? PIP_FONT_SCALE : COIN_FONT_SCALE,
       system: id,
       font: iconPackFont(pack),
     });
