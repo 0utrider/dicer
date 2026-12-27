@@ -187,6 +187,16 @@ const choiceMap = (ids, nameOf, none, keep) => ({
 
 let instance = null;
 
+/**
+ * What the editor asks of the dice engine, for an entry with another engine (Dicer 2 on Dice So
+ * Nice): `context()` its atlas and fonts, `thumbnailer()` the preview maker, `throwLook(theme)`
+ * a test throw of the working look, `previewHint` the line under the preview. Each falls back to the Dicer 1 engine on game.dice3d.
+ */
+let services = {};
+export function setEditorServices(next = {}) {
+  services = { ...next };
+}
+
 export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static DEFAULT_OPTIONS = {
     id: 'dicer-appearance-editor',
@@ -344,6 +354,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
       editingType: this.#editing,
       editingLabel: loc('DICER.Appearance.PerType.Editing').replace('{type}', this.#editing),
       hasPreview: Boolean(this.#context().atlas),
+      previewHint: services.previewHint ?? '',
       dice: PREVIEW_DICE.map((type) => ({ type, active: type === this.#dieType, overridden: overridden(type) })),
       bodyTypes: active(BODY_TYPES, form.body.type, 'DICER.Appearance.BodyType.'),
       bodyPresets: active(BODY_PRESET_LISTS[form.body.type] ?? [], form.body.preset, 'DICER.Appearance.Preset.'),
@@ -446,6 +457,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
 
   #context() {
     try {
+      if (services.context) return services.context() ?? {};
       return globalThis.game?.dice3d?._themeContext?.() ?? {};
     } catch {
       return {};
@@ -494,6 +506,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
 
   #thumbnailer() {
     if (this.#thumbs) return this.#thumbs;
+    if (services.thumbnailer) return (this.#thumbs = services.thumbnailer() ?? null);
     const { atlas = null, fonts = null } = this.#context();
     if (atlas) this.#thumbs = createThumbnailer({ atlas, fonts, size: 256 });
     return this.#thumbs;
@@ -660,6 +673,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
 
   /** Rolls one of each die with the working look on the table (local only). */
   static async #onThrowLook() {
+    if (services.throwLook) return services.throwLook(this.#previewTheme());
     const api = globalThis.game?.dice3d;
     if (typeof api?._throwLook !== 'function') {
       globalThis.ui?.notifications?.warn(loc('DICER.Appearance.PreviewUnavailable'));

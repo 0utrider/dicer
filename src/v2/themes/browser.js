@@ -4,6 +4,7 @@ import { userTheme } from './choice.js';
 import { themeFontsLoaded } from './fonts.js';
 import { loadTheme, themesFor } from './library.js';
 import { PICTURE_TYPES, pictureQueue } from './pictures.js';
+import { openEditor } from './editor.js';
 
 export { applyAppearance, themeInUse, useTheme };
 
@@ -32,6 +33,7 @@ export function browserContext({
   query = '',
   selected = null,
   inUse = null,
+  isGM = globalThis.game?.user?.isGM === true,
   localize = (k) => globalThis.game?.i18n?.localize(k) ?? k,
   moduleTitle = (id) => globalThis.game?.modules?.get(id)?.title ?? id,
 } = {}) {
@@ -65,6 +67,8 @@ export function browserContext({
       isDefault: t.id === inUse,
       slotCount: 0,
       dice: t.stub ? [] : PICTURE_TYPES,
+      canEdit: t.source === 'user' || (t.source === 'world' && isGM),
+      canCopy: !t.stub,
     };
   });
   const tabFilters = Object.entries(FILTERS)
@@ -116,6 +120,10 @@ export function themeBrowserClass() {
         openPet: () => void game.modules.get('dicer')?.api?.openPet?.(),
         openSettings: () => void openDsnSettings(),
         use: DicerThemeBrowser.#onUse,
+        create: () => void openEditor({ onSave: refreshThemeBrowser }),
+        edit: (_e, t) => void openEditor({ themeId: t.dataset.theme, onSave: refreshThemeBrowser }),
+        copy: (_e, t) => void openEditor({ base: t.dataset.theme, onSave: refreshThemeBrowser }),
+        remove: DicerThemeBrowser.#onRemove,
       },
     };
 
@@ -220,6 +228,18 @@ export function themeBrowserClass() {
       this.render();
     }
 
+    static async #onRemove(_event, target) {
+      const id = target.dataset.theme;
+      const ok = await foundry.applications.api.DialogV2.confirm({
+        window: { title: 'DICER.Themes.Delete' },
+        content: `<p>${game.i18n.localize('DICER.Themes.ConfirmDelete')}</p>`,
+      });
+      if (!ok) return;
+      await removeTheme(id);
+      if (this.#selected === id) this.#selected = null;
+      this.render();
+    }
+
     _onClose(options) {
       this.#stop?.();
       super._onClose?.(options);
@@ -230,6 +250,29 @@ export function themeBrowserClass() {
 }
 
 let pick = (theme) => useTheme(theme);
+
+const ownList = (list) => (Array.isArray(list) ? list : []);
+
+export async function removeTheme(id, { game: g = globalThis.game } = {}) {
+  const mine = ownList(g.user.getFlag('dicer', 'themes'));
+  if (mine.some((t) => t?.id === id)) {
+    await g.user.setFlag(
+      'dicer',
+      'themes',
+      mine.filter((t) => t?.id !== id),
+    );
+    return 'user';
+  }
+  if (!g.user.isGM) return null;
+  const world = ownList(g.settings.get('dicer', 'worldThemes'));
+  if (!world.some((t) => t?.id === id)) return null;
+  await g.settings.set(
+    'dicer',
+    'worldThemes',
+    world.filter((t) => t?.id !== id),
+  );
+  return 'world';
+}
 
 function openDsnSettings() {
   const Menu = game.settings.menus.get(`${DSN}.${DSN}`)?.type;

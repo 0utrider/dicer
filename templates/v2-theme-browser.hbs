@@ -12,6 +12,7 @@
       <input type="search" name="dicerThemeSearch" value="{{query}}" placeholder="{{localize "DICER.Themes.Search"}}" aria-label="{{localize "DICER.Themes.Search"}}" autocomplete="off" spellcheck="false">
     </label>
     <div class="dicer-toolbar-actions">
+      <button type="button" data-action="create"><i class="fa-solid fa-plus"></i> {{localize "DICER.Themes.Create"}}</button>
       <button type="button" data-action="openPet"><i class="fa-solid fa-dragon"></i> {{localize "DICER.PetWindow.Button"}}</button>
       <button type="button" class="dicer-icon" data-action="openSettings" data-tooltip="DICER.V2.Themes.Settings" aria-label="{{localize "DICER.V2.Themes.Settings"}}"><i class="fa-solid fa-gear"></i></button>
     </div>
@@ -58,6 +59,11 @@
           <button type="button" class="bright dicer-primary" data-action="use" data-theme="{{detail.id}}"><i class="fa-solid fa-star"></i> {{localize "DICER.V2.Themes.Use"}}</button>
         {{/if}}
         <p class="dicer-hint">{{localize "DICER.V2.Themes.UseHint"}}</p>
+        <div class="dicer-detail-actions">
+          {{#if detail.canEdit}}<button type="button" data-action="edit" data-theme="{{detail.id}}"><i class="fa-solid fa-pen"></i> {{localize "DICER.Themes.Edit"}}</button>{{/if}}
+          {{#if detail.canCopy}}<button type="button" data-action="copy" data-theme="{{detail.id}}"><i class="fa-solid fa-copy"></i> {{localize "DICER.Themes.DuplicateShort"}}</button>{{/if}}
+          {{#if detail.canEdit}}<button type="button" data-action="remove" data-theme="{{detail.id}}"><i class="fa-solid fa-trash"></i> {{localize "DICER.Themes.Delete"}}</button>{{/if}}
+        </div>
       </aside>
     {{/if}}
   </div>

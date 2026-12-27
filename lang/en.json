@@ -1620,6 +1620,7 @@
     "V2": {
       "NeedsDsn": "Dicer needs Dice So Nice: enable it in Manage Modules.",
       "CritScene": "Crit scene",
+      "EditorPreviewHint": "A picture of this die in your look. Throw to see the dice roll on the table.",
       "RollFiltersHint": "Choose which rolls you see as 3D dice: initiative, table rolls, rolls during combat, damage, other players' rolls, secret rolls and big rolls. The GM sets the world default.",
       "Surface": {
         "felt": "Felt",
