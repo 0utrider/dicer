@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.13
 
 - **A theme's Vertical position moves the numbers on your saved dice too.** With Dice So Nice 7.1, a theme whose numbers are moved up or down is now also added as a Dice So Nice theme in its own "Dicer" group, and picking it in Dicer saves that theme on your dice. Dice So Nice reads the vertical position from its themes, so the numbers now sit where the theme puts them on every roll, not only on dice whose look comes with the roll. Themes with centred numbers are saved as before.
 
