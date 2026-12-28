@@ -2,6 +2,7 @@
 
 ## 2.0.3
 
+- **Dicer's settings come in folding groups**: dice looks, rolling, effects, sound, graphics, pets and roll stats, each with how many settings it holds. Open groups stay open when you come back, and searching unfolds them.
 - **Fixed: rolls were made for you while the dice switch showed "throw by hand".** A "roll for me" choice carried over from Dicer 1 won over the switch. Picking "throw by hand" now clears it, and the switch only shows the hand when your rolls really wait for your throw.
 
 ## 2.0.2

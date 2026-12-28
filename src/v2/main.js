@@ -11,6 +11,7 @@ import { registerRolls, registerRollSettings } from './rolls/register.js';
 import { registerSettingsMigration } from './settings-migration.js';
 import { registerHandSelect, registerHandSelectSetting } from './hand/select.js';
 import { registerHandRelease } from './hand/release.js';
+import { registerSettingsGroups } from './settings/groups.js';
 import { petVolumeOfDie, petVolumeOfUser, registerThemeApi } from './api/register.js';
 import {
   celebrationReaction,
@@ -160,6 +161,7 @@ registerTrayTuck();
 registerRolls();
 registerHandSelect();
 registerHandRelease();
+registerSettingsGroups();
 registerChoices();
 registerGhosts();
 registerSheetButton((actor) => openThemeBrowser({ target: `actor:${actor.id}` }));

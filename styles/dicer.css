@@ -4128,3 +4128,11 @@ body.theme-light
   opacity: 1;
   transition: none;
 }
+
+.dicer-settings-group { margin: 0 0 8px; border: 1px solid rgb(128 128 128 / 30%); border-radius: 8px; }
+.dicer-settings-group > summary { padding: 8px 12px; font-weight: 600; cursor: pointer; }
+.dicer-settings-group > summary > i { width: 1.4em; text-align: center; color: #c98a35; }
+.dicer-settings-group > summary > small { font-weight: 400; opacity: 0.7; }
+.dicer-settings-group[open] > summary { border-bottom: 1px solid rgb(128 128 128 / 30%); }
+.dicer-settings-group > .form-group { margin: 0; padding: 8px 12px; }
+.dicer-settings-group:not(:has(> .form-group:not([hidden]))) { display: none; }

@@ -1753,6 +1753,15 @@
           "immediatelyDisplayChatMessages": "Chat messages wait for the dice (Immediately display chat messages off)",
           "visibility": "3D dice shown (your own Dice So Nice setting)"
         }
+      },
+      "SettingsGroup": {
+        "looks": "Dice looks",
+        "rolling": "Rolling",
+        "effects": "Effects",
+        "sound": "Sound",
+        "graphics": "Graphics",
+        "pets": "Pets",
+        "stats": "Roll stats"
       }
     }
   }
