@@ -15,7 +15,8 @@ import {
   createThemeFinder,
   registerReactions,
 } from './effects/reactions.js';
-import { registerLighting } from './lighting.js';
+import { defaultToStudio, registerLighting } from './lighting.js';
+import { registerChoices } from './materials/choices.js';
 import { registerBodies } from './materials/bodies.js';
 import { registerInks } from './materials/inks.js';
 import { registerInsideMotion, registerResin } from './materials/resin.js';
@@ -144,6 +145,7 @@ registerRollStats();
 registerChatTray(choice);
 registerModeSwitch();
 registerRolls();
+registerChoices();
 const reactions = registerReactions(Hooks, createReactions());
 
 Hooks.once('init', () => {
@@ -171,6 +173,11 @@ Hooks.once('init', () => {
       openStats: openRollStats,
       pets,
     };
+});
+
+Hooks.once('setup', () => {
+  if (!game.modules.get(DSN_ID)?.active) return;
+  defaultToStudio().catch((err) => console.error("dicer: cannot set Dicer's studio lighting", err));
 });
 
 Hooks.once('ready', () => {

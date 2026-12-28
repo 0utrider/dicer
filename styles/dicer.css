@@ -4070,3 +4070,35 @@ body.theme-light
   font-style: normal;
   color: var(--dicer-muted);
 }
+
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) .dicer-choices {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) .dicer-choices > button {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+  height: var(--dicer-control-h);
+  margin: 0;
+  padding: 0 10px;
+  border: 1px solid var(--dicer-line);
+  border-radius: 6px;
+  background: var(--dicer-surface);
+  font-size: var(--font-size-13, 13px);
+  white-space: nowrap;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.'])
+  .dicer-choices
+  > button:hover {
+  border-color: var(--dicer-line-strong);
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.'])
+  .dicer-choices
+  > button.active {
+  border-color: var(--dicer-accent);
+  background: color-mix(in srgb, var(--dicer-accent) 18%, transparent);
+  color: var(--color-text-emphatic);
+}

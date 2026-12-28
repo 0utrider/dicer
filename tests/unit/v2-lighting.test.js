@@ -11,7 +11,12 @@ import {
   rgbe,
   studioPanels,
 } from '../../scripts/bake-studio-hdr.mjs';
-import { registerLighting, STUDIO_ENVIRONMENT } from '../../src/v2/lighting.js';
+import {
+  defaultToStudio,
+  registerLighting,
+  STUDIO_ENVIRONMENT,
+  STUDIO_FLAG,
+} from '../../src/v2/lighting.js';
 
 const parse = (buf) =>
   new HDRLoader()
@@ -91,5 +96,39 @@ describe('v2 studio lighting (DsN 5.3)', () => {
     expect(rgbe(0, 0, 0)).toEqual([0, 0, 0, 0]);
     expect(rgbe(1, 1, 1)).toEqual([128, 128, 128, 129]);
     expect(rgbe(10, 0, 0)[0]).toBeLessThan(256);
+  });
+});
+
+describe("Dicer's studio lighting as a player's first Ambiance", () => {
+  function player(settings) {
+    const flags = { dicer: {}, 'dice-so-nice': settings ? { settings } : {} };
+    return {
+      flags,
+      getFlag: (s, k) => flags[s]?.[k],
+      setFlag: vi.fn(async (s, k, v) => {
+        const old = flags[s][k];
+        flags[s][k] = old && typeof old === 'object' ? { ...old, ...v } : v;
+      }),
+    };
+  }
+
+  it('sets it once for a player who never picked one, keeping their other settings', async () => {
+    const fresh = player(null);
+    expect(await defaultToStudio(fresh)).toBe(true);
+    expect(fresh.flags['dice-so-nice'].settings).toEqual({ ambiance: 'dicer.studio' });
+    const kept = player({ ambiance: 'foyer_1k', scale: 80 });
+    expect(await defaultToStudio(kept)).toBe(true);
+    expect(kept.flags['dice-so-nice'].settings).toEqual({ ambiance: 'dicer.studio', scale: 80 });
+    kept.flags['dice-so-nice'].settings.ambiance = 'foyer_1k';
+    expect(await defaultToStudio(kept)).toBe(false);
+    expect(kept.flags['dice-so-nice'].settings.ambiance).toBe('foyer_1k');
+    expect(kept.flags.dicer[STUDIO_FLAG]).toBe(true);
+  });
+
+  it('leaves an Ambiance the player picked', async () => {
+    const t = player({ ambiance: 'shanghai_bund_1k' });
+    expect(await defaultToStudio(t)).toBe(false);
+    expect(t.flags['dice-so-nice'].settings.ambiance).toBe('shanghai_bund_1k');
+    expect(t.flags.dicer[STUDIO_FLAG]).toBe(true);
   });
 });
