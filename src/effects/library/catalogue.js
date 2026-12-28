@@ -6,6 +6,7 @@ import { composite } from './timeline.js';
 import { createRibbon } from './ribbon.js';
 import { palette } from './palette.js';
 import { insideFlarePart, withInsideFlare } from './inside-flare.js';
+import { logDepthFragment, logDepthVertex } from '../log-depth.js';
 
 /**
  * The particle and mesh effects. World units: one die edge is 1 (so a size of 0.2 is a fifth
@@ -119,8 +120,8 @@ function quadMaterial(fragment, color, extra = {}) {
   for (const [name, value] of Object.entries(extra)) uniforms[name] = { value };
   return new THREE.ShaderMaterial({
     uniforms,
-    vertexShader: QUAD_VERTEX,
-    fragmentShader: fragment,
+    vertexShader: logDepthVertex(QUAD_VERTEX),
+    fragmentShader: logDepthFragment(fragment),
     transparent: true,
     depthWrite: false,
     ...ADDITIVE_PREMULTIPLIED,
@@ -1030,8 +1031,8 @@ void main() {
 function frostPatchMaterial(color) {
   return new THREE.ShaderMaterial({
     uniforms: { uColor: { value: color.clone() }, uAlpha: { value: 0 }, uSeed: { value: Math.random() * 50 } },
-    vertexShader: QUAD_VERTEX,
-    fragmentShader: FROST_PATCH_FRAGMENT,
+    vertexShader: logDepthVertex(QUAD_VERTEX),
+    fragmentShader: logDepthFragment(FROST_PATCH_FRAGMENT),
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,

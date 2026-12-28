@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { withInsideFlare } from './inside-flare.js';
+import { logDepthFragment, logDepthVertex } from '../log-depth.js';
 
 /**
  * Die effects: they change the landed die itself. color-shift and number-flare write the fx
@@ -171,8 +172,8 @@ function haloBehind(ctx) {
   if (!ctx.scene?.add || !ctx.position) return null;
   const material = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: ctx.color.clone() }, uAlpha: { value: 0 } },
-    vertexShader: HALO_VERTEX,
-    fragmentShader: HALO_FRAGMENT,
+    vertexShader: logDepthVertex(HALO_VERTEX),
+    fragmentShader: logDepthFragment(HALO_FRAGMENT),
     transparent: true,
     depthWrite: false,
     ...ADDITIVE,
@@ -202,8 +203,8 @@ export const glowPulse = Object.freeze({
     if (!parent?.add || !geometry) return NOOP;
     const material = new THREE.ShaderMaterial({
       uniforms: { uColor: { value: ctx.color.clone() }, uStrength: { value: 0 } },
-      vertexShader: GLOW_VERTEX,
-      fragmentShader: GLOW_FRAGMENT,
+      vertexShader: logDepthVertex(GLOW_VERTEX),
+      fragmentShader: logDepthFragment(GLOW_FRAGMENT),
       side: THREE.BackSide,
       transparent: true,
       depthWrite: false,
@@ -273,8 +274,8 @@ export const glint = Object.freeze({
     if (!parent?.add || !geometry) return NOOP;
     const material = new THREE.ShaderMaterial({
       uniforms: { uColor: { value: ctx.color.clone() }, uStrength: { value: 0 }, uSweep: { value: -1.2 } },
-      vertexShader: GLOW_VERTEX,
-      fragmentShader: GLINT_FRAGMENT,
+      vertexShader: logDepthVertex(GLOW_VERTEX),
+      fragmentShader: logDepthFragment(GLINT_FRAGMENT),
       transparent: true,
       depthWrite: false,
       ...ADDITIVE,

@@ -4,6 +4,7 @@
 // glow brightens what is under it instead of painting a disc over it. The camera looks straight
 // down: glows and pools lie flat, facing it.
 import * as THREE from 'three';
+import { logDepthFragment, logDepthVertex } from '../effects/log-depth.js';
 
 const ADDITIVE = {
   blending: THREE.CustomBlending,
@@ -44,8 +45,8 @@ void main() {
 /** The material of a glow or pool: `color`, `core` (the hot centre; default near white), ring options. */
 function glowMaterial(color, { core = '#fff6e0', ring = 0, width = 0.5 } = {}) {
   return new THREE.ShaderMaterial({
-    vertexShader: GLOW_VERTEX,
-    fragmentShader: GLOW_FRAGMENT,
+    vertexShader: logDepthVertex(GLOW_VERTEX),
+    fragmentShader: logDepthFragment(GLOW_FRAGMENT),
     uniforms: {
       uColor: { value: new THREE.Color(color) },
       uCore: { value: new THREE.Color(core) },
@@ -131,8 +132,8 @@ export function makeRibbon(kit, root, { head = '#fff2c0', tail = '#ff5a1e', widt
   geo.setIndex(index);
   const mat = kit.add(
     new THREE.ShaderMaterial({
-      vertexShader: RIBBON_VERTEX,
-      fragmentShader: RIBBON_FRAGMENT,
+      vertexShader: logDepthVertex(RIBBON_VERTEX),
+      fragmentShader: logDepthFragment(RIBBON_FRAGMENT),
       uniforms: { uHead: { value: new THREE.Color(head) }, uTail: { value: new THREE.Color(tail) }, uOpacity: { value: 1 } },
       transparent: true,
       depthWrite: false,

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { runScene, runIntro, span, easeOut, easeIn, smooth, bump, lerp, TAU, KIND, SHAPE } from './kit.js';
+import { logDepthFragment, logDepthVertex } from '../effects/log-depth.js';
 
 /**
  * Ghost Out (a natural 1): the die gives up the ghost.
@@ -61,8 +62,8 @@ void main() {
 function makeSpot(s, color) {
   const mat = s.kit.add(
     new THREE.ShaderMaterial({
-      vertexShader: SPOT_VERTEX,
-      fragmentShader: SPOT_FRAGMENT,
+      vertexShader: logDepthVertex(SPOT_VERTEX),
+      fragmentShader: logDepthFragment(SPOT_FRAGMENT),
       uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 } },
       transparent: true,
       depthWrite: false,

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { runScene, runSwallow, arc, span, smooth, easeOut, easeIn, bump, lerp, TAU, KIND } from './kit.js';
 import { makeGlow, makeRibbon } from './vfx.js';
+import { logDepthFragment, logDepthVertex } from '../effects/log-depth.js';
 
 /**
  * Portal Hop (a natural 20): portals of light. Each is a soft dark void ringed by a hot rim of light
@@ -68,8 +69,8 @@ void main() {
 function makeShade(kit, root, color) {
   const mat = kit.add(
     new THREE.ShaderMaterial({
-      vertexShader: SHADE_VERTEX,
-      fragmentShader: SHADE_FRAGMENT,
+      vertexShader: logDepthVertex(SHADE_VERTEX),
+      fragmentShader: logDepthFragment(SHADE_FRAGMENT),
       uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 } },
       transparent: true,
       depthWrite: false,

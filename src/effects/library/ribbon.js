@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { logDepthFragment, logDepthVertex } from '../log-depth.js';
 
 /**
  * A screen-space glow ribbon: any number of polylines drawn as one mesh (one draw call), each
@@ -115,8 +116,8 @@ export function createRibbon({ maxPoints, widthPx, color, taper = () => 1, core 
       uHeightPx: { value: REFERENCE_HEIGHT },
       uViewport: { value: new THREE.Vector2(800, 600) },
     },
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
+    vertexShader: logDepthVertex(VERTEX),
+    fragmentShader: logDepthFragment(FRAGMENT),
     transparent: true,
     depthWrite: false,
     side: THREE.DoubleSide, // strip winding flips along the strip

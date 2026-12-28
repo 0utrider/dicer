@@ -25,6 +25,7 @@ import {
   sizeK,
   together,
 } from './catalogue.js';
+import { logDepthFragment, logDepthVertex } from '../log-depth.js';
 
 /**
  * Elemental crit bursts: when a die with an element lands as a natural 20, a big burst in its
@@ -1453,8 +1454,8 @@ void main() {
 function forceSphere(ctx, scope) {
   const material = new THREE.ShaderMaterial({
     uniforms: { uColor: { value: C('#b890ff') }, uCore: { value: C('#ffffff') }, uAlpha: { value: 0 }, uFlash: { value: 0 }, uShade: { value: 0.7 } },
-    vertexShader: SPHERE_VERTEX,
-    fragmentShader: SPHERE_FRAGMENT,
+    vertexShader: logDepthVertex(SPHERE_VERTEX),
+    fragmentShader: logDepthFragment(SPHERE_FRAGMENT),
     transparent: true,
     depthWrite: false,
     blending: THREE.CustomBlending,

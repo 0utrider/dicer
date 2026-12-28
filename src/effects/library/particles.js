@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { SHAPE, SHAPE_GLSL, buildAtlas } from './shapes.js';
 import { disposeTextures } from './textures.js';
+import { logDepthFragment, logDepthVertex } from '../log-depth.js';
 
 /**
  * The shared GPU particle pool. Two instanced meshes (additive and normal blending), one draw
@@ -244,8 +245,8 @@ function makeLayer(scene, capacity, additive, atlas) {
       uTile: { value: atlas.tiles },
     },
     defines: additive ? { ADDITIVE: '' } : {},
-    vertexShader: VERTEX,
-    fragmentShader: FRAGMENT,
+    vertexShader: logDepthVertex(VERTEX),
+    fragmentShader: logDepthFragment(FRAGMENT),
     transparent: true,
     depthWrite: false,
     ...(additive ? ADDITIVE : { blending: THREE.NormalBlending }),

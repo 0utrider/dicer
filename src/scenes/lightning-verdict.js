@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { runScene, runIntro, span, easeOut, bump, lerp, TAU, KIND, SHAPE } from './kit.js';
+import { logDepthFragment, logDepthVertex } from '../effects/log-depth.js';
 
 /**
  * Lightning Verdict (a natural 20): a storm of light and smoke, a bolt that strikes the die.
@@ -66,8 +67,8 @@ void main() {
 function makeShade(kit, root, color) {
   const mat = kit.add(
     new THREE.ShaderMaterial({
-      vertexShader: SHADE_VERTEX,
-      fragmentShader: SHADE_FRAGMENT,
+      vertexShader: logDepthVertex(SHADE_VERTEX),
+      fragmentShader: logDepthFragment(SHADE_FRAGMENT),
       uniforms: { uColor: { value: new THREE.Color(color) }, uOpacity: { value: 0 } },
       transparent: true,
       depthWrite: false,
