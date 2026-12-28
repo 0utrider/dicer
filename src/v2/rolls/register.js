@@ -1,6 +1,7 @@
 import { filtered, kindsOf } from '../../foundry/roll-filters.js';
 import { damageTypesByTerm } from '../../effects/roll-context.js';
 import { HAND_WINDOW, registerHandRolls, registerHandSettings } from './hand.js';
+import { registerManualForm, registerManualFormSetting } from './manual-form.js';
 
 const MODULE = 'dicer';
 const GROUP = 'Dicer';
@@ -131,6 +132,7 @@ export function registerRollSettings(settings = globalThis.game.settings) {
   ])
     settings.register(MODULE, key, { scope, config: false, type: Object, default: {} });
   registerHandSettings(settings);
+  registerManualFormSetting(settings);
   const Base = globalThis.foundry?.applications?.api?.ApplicationV2;
   if (!Base || typeof settings.registerMenu !== 'function') return;
   class RollFiltersMenu extends Base {
@@ -151,6 +153,7 @@ export function registerRollSettings(settings = globalThis.game.settings) {
 
 export function registerRolls(hooks = globalThis.Hooks) {
   registerHandRolls(hooks);
+  registerManualForm(hooks);
   let box = null;
   const hasRole = (id) => {
     try {
