@@ -4,7 +4,8 @@ import { userTheme } from './choice.js';
 import { themeFontsLoaded } from './fonts.js';
 import { loadTheme, themesFor } from './library.js';
 import { PICTURE_TYPES, pictureQueue } from './pictures.js';
-import { openEditor } from './editor.js';
+import { openEditor, throwLook } from './editor.js';
+import { saveProfile } from './migrate.js';
 
 export { applyAppearance, themeInUse, useTheme };
 
@@ -124,6 +125,8 @@ export function themeBrowserClass() {
         edit: (_e, t) => void openEditor({ themeId: t.dataset.theme, onSave: refreshThemeBrowser }),
         copy: (_e, t) => void openEditor({ base: t.dataset.theme, onSave: refreshThemeBrowser }),
         remove: DicerThemeBrowser.#onRemove,
+        throw: DicerThemeBrowser.#onThrow,
+        saveProfile: DicerThemeBrowser.#onSaveProfile,
       },
     };
 
@@ -226,6 +229,18 @@ export function themeBrowserClass() {
       await pick(theme);
       ui.notifications.info(game.i18n.format('DICER.V2.Themes.Applied', { name: theme.name }));
       this.render();
+    }
+
+    static async #onThrow(_event, target) {
+      const theme = await loadTheme(target.dataset.theme);
+      if (theme) await throwLook(theme);
+    }
+
+    static async #onSaveProfile(_event, target) {
+      const theme = await loadTheme(target.dataset.theme);
+      if (!theme) return;
+      const name = await saveProfile(theme, game.user);
+      ui.notifications.info(game.i18n.format('DICER.V2.Themes.ProfileSaved', { name }));
     }
 
     static async #onRemove(_event, target) {

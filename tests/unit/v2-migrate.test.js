@@ -9,6 +9,9 @@ import {
   profileName,
   SAVED_FLAG,
   saveOwnThemes,
+  saveProfile,
+  saveWorldThemes,
+  WORLD_FLAG,
 } from '../../src/v2/themes/migrate.js';
 
 const look = (id) => dsnAppearance(BUILTIN_THEMES.find((t) => t.id === id));
@@ -166,5 +169,52 @@ describe('saving the themes a player made in Dicer 1 as DsN profiles', () => {
     expect(await saveOwnThemes({ user: t.user, notify: t.notify })).toBe(0);
     expect(t.dsn.saves['Dicer: Mine']).toBe(own);
     expect(t.notify).not.toHaveBeenCalled();
+  });
+});
+
+describe("saving the world's themes as DsN profiles", () => {
+  const world = (id, name) => ({
+    ...structuredClone(BUILTIN_THEMES.find((t) => t.id === 'verdant')),
+    id,
+    name,
+  });
+
+  it('gives each player a profile per world theme, and only new themes later', async () => {
+    const t = setup(null, { saves: { Old: { appearance: { global: {} } } } });
+    const first = [world('world.a', 'Ashes')];
+    expect(await saveWorldThemes({ user: t.user, themes: first, notify: t.notify })).toBe(1);
+    expect(Object.keys(t.dsn.saves)).toEqual(['Old', 'Dicer: Ashes']);
+    expect(t.dsn.saves['Dicer: Ashes'].appearance).toEqual(dsnAppearance(first[0]));
+    expect(t.notify).toHaveBeenCalledWith('SavedWorldProfiles', { names: 'Dicer: Ashes' });
+    delete t.dsn.saves['Dicer: Ashes'];
+    expect(await saveWorldThemes({ user: t.user, themes: first, notify: t.notify })).toBe(0);
+    expect(t.dsn.saves['Dicer: Ashes']).toBeUndefined();
+    const more = [...first, world('world.b', 'Brine')];
+    expect(await saveWorldThemes({ user: t.user, themes: more, notify: t.notify })).toBe(1);
+    expect(Object.keys(t.dsn.saves)).toEqual(['Old', 'Dicer: Brine']);
+    expect(t.user.flags.dicer[WORLD_FLAG]).toEqual({ 'world.a': true, 'world.b': true });
+  });
+
+  it('never overwrites a profile of the same name', async () => {
+    const own = { appearance: { global: { material: 'metal' } } };
+    const t = setup(null, { saves: { 'Dicer: Ashes': own } });
+    const themes = [world('world.a', 'Ashes')];
+    expect(await saveWorldThemes({ user: t.user, themes, notify: t.notify })).toBe(0);
+    expect(t.dsn.saves['Dicer: Ashes']).toBe(own);
+    expect(t.notify).not.toHaveBeenCalled();
+    expect(t.user.flags.dicer[WORLD_FLAG]).toEqual({ 'world.a': true });
+  });
+});
+
+describe('saving one theme as a DsN profile', () => {
+  it('writes it beside the other profiles and updates its own', async () => {
+    const t = setup(null, { saves: { Old: { appearance: { global: {} } } } });
+    const theme = BUILTIN_THEMES.find((x) => x.id === 'verdant');
+    expect(await saveProfile(theme, t.user)).toBe('Dicer: Verdant');
+    expect(t.dsn.saves['Dicer: Verdant'].appearance).toEqual(look('verdant'));
+    t.dsn.saves['Dicer: Verdant'] = { appearance: { global: { material: 'metal' } } };
+    await saveProfile(theme, t.user);
+    expect(Object.keys(t.dsn.saves)).toEqual(['Old', 'Dicer: Verdant']);
+    expect(t.dsn.saves['Dicer: Verdant'].appearance).toEqual(look('verdant'));
   });
 });

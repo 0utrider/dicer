@@ -192,6 +192,14 @@ describe('v2 resin, insides and jelly (DsN 5.1, 5.4)', () => {
     expect(f).not.toContain('DICER_STEPS');
   });
 
+  it('a jelly coin keeps the coin\'s deeper colour, as a resin coin does', () => {
+    const density = (type, dice) => resinGlsl(lookOf(type, {}), dice).uniforms.uResinDensity.value;
+    expect(density('jelly', 'd2') / density('jelly', 'd20')).toBe(
+      density('resin', 'd2') / density('resin', 'd20'),
+    );
+    expect(density('jelly', 'd2')).toBeGreaterThan(density('jelly', 'd20'));
+  });
+
   it('jelly glows in its own hue, or in a second colour when the look asks for one', () => {
     const own = resinGlsl(lookOf('jelly', { color2: '#ff00c8' })).uniforms;
     expect(own.uDcJellyOwn.value).toBe(1);

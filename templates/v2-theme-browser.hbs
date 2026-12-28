@@ -59,6 +59,12 @@
           <button type="button" class="bright dicer-primary" data-action="use" data-theme="{{detail.id}}"><i class="fa-solid fa-star"></i> {{localize "DICER.V2.Themes.Use"}}</button>
         {{/if}}
         <p class="dicer-hint">{{localize "DICER.V2.Themes.UseHint"}}</p>
+        {{#unless detail.stub}}
+        <div class="dicer-detail-actions">
+          <button type="button" data-action="throw" data-theme="{{detail.id}}" data-tooltip="DICER.Themes.ThrowHint"><i class="fa-solid fa-dice"></i> {{localize "DICER.Themes.Throw"}}</button>
+          <button type="button" data-action="saveProfile" data-theme="{{detail.id}}" data-tooltip="DICER.V2.Themes.SaveProfileHint"><i class="fa-solid fa-floppy-disk"></i> {{localize "DICER.V2.Themes.SaveProfile"}}</button>
+        </div>
+        {{/unless}}
         <div class="dicer-detail-actions">
           {{#if detail.canEdit}}<button type="button" data-action="edit" data-theme="{{detail.id}}"><i class="fa-solid fa-pen"></i> {{localize "DICER.Themes.Edit"}}</button>{{/if}}
           {{#if detail.canCopy}}<button type="button" data-action="copy" data-theme="{{detail.id}}"><i class="fa-solid fa-copy"></i> {{localize "DICER.Themes.DuplicateShort"}}</button>{{/if}}

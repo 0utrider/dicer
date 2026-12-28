@@ -38,7 +38,7 @@ import { registerDuality } from './themes/duality.js';
 import { registerFaceSystems } from './themes/faces.js';
 import { registerIconSystems } from './themes/icons.js';
 import { themeById } from './themes/library.js';
-import { carryThemes, saveOwnThemes } from './themes/migrate.js';
+import { carryThemes, saveOwnThemes, saveWorldThemes } from './themes/migrate.js';
 
 export const DSN_ID = 'dice-so-nice';
 const MODULE = 'dicer';
@@ -107,6 +107,14 @@ async function startThemes(dice3d) {
   } catch (err) {
     console.error('dicer: cannot save the Dicer 1 themes as Dice So Nice profiles', err);
   }
+  const worldProfiles = () =>
+    saveWorldThemes().catch((err) =>
+      console.error("dicer: cannot save the world's themes as Dice So Nice profiles", err),
+    );
+  await worldProfiles();
+  Hooks.on('updateSetting', (doc) => {
+    if (doc?.key === `${MODULE}.worldThemes`) worldProfiles();
+  });
   choice.start({ named: before, changed: chosenId(game.user) !== before });
 }
 

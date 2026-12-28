@@ -189,6 +189,9 @@ export function resinGlsl(a, diceType = 'd20') {
     Object.assign(uniforms, p.uniforms, {
       uBodyColor2: { value: new Color(own ? '#000000' : a.body.color2) },
       uDcJellyOwn: { value: own ? 1 : 0 },
+      uResinDensity: {
+        value: (p.uniforms.uResinDensity?.value ?? 1) * (coin ? RESIN.coinDensity : 1),
+      },
     });
     return {
       defines,

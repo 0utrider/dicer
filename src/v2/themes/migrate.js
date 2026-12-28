@@ -2,12 +2,13 @@ import { readUserLooks, isNeverChose } from '../../compat/user-looks.js';
 import { DIE_TYPES, normalizeTheme } from '../../themes/themes.js';
 import { applyAppearance, DSN, themeInUse } from './apply.js';
 import { dsnAppearance } from './dsn-look.js';
-import { loadTheme, THEMES_HOOK, userThemes } from './library.js';
+import { loadTheme, THEMES_HOOK, userThemes, worldThemes } from './library.js';
 
 const MODULE = 'dicer';
 export const DONE_FLAG = 'v1ThemeCarried';
 export const PROFILE = 'Before Dicer 2';
 export const SAVED_FLAG = 'v1ThemesSaved';
+export const WORLD_FLAG = 'worldThemesSaved';
 export const OWN_LOOK = 'dicer.v1-look';
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -123,6 +124,14 @@ async function writeSaves(user, saves) {
   await user.setFlag(DSN, 'saves', Replace ? Replace.create(saves) : saves);
 }
 
+export async function saveProfile(theme, user = globalThis.game?.user) {
+  const name = profileName(theme);
+  const saves = structuredClone(user.getFlag(DSN, 'saves') ?? {});
+  saves[name] = { appearance: dsnAppearance(theme) };
+  await writeSaves(user, saves);
+  return name;
+}
+
 export async function saveOwnThemes({
   user = game.user,
   notify = (key, data) => ui.notifications.info(game.i18n.format(`DICER.V2.Themes.${key}`, data)),
@@ -140,4 +149,27 @@ export async function saveOwnThemes({
   await user.setFlag(MODULE, SAVED_FLAG, true);
   if (added) notify('SavedProfiles', { count: added });
   return added;
+}
+
+export async function saveWorldThemes({
+  user = globalThis.game?.user,
+  themes = worldThemes(),
+  notify = (key, data) => ui.notifications.info(game.i18n.format(`DICER.V2.Themes.${key}`, data)),
+} = {}) {
+  if (!user) return 0;
+  const done = user.getFlag(MODULE, WORLD_FLAG) ?? {};
+  const fresh = themes.filter((theme) => !done[theme.id]);
+  if (!fresh.length) return 0;
+  const saves = structuredClone(user.getFlag(DSN, 'saves') ?? {});
+  const names = [];
+  for (const theme of fresh) {
+    const name = profileName(theme);
+    if (Object.hasOwn(saves, name)) continue;
+    saves[name] = { appearance: dsnAppearance(theme) };
+    names.push(name);
+  }
+  if (names.length) await writeSaves(user, saves);
+  await user.setFlag(MODULE, WORLD_FLAG, Object.fromEntries(fresh.map((t) => [t.id, true])));
+  if (names.length) notify('SavedWorldProfiles', { names: names.join(', ') });
+  return names.length;
 }
