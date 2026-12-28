@@ -1,9 +1,14 @@
+import { cropImage, splitCrop } from '../../render/image-crop.js';
 import { BUILTIN_THEMES } from '../../themes/themes.js';
 import { GROUP } from '../sounds/register.js';
 import { iconPackFont, isRounded } from './icons.js';
 import { FONTS, fontFamilyOf } from './fonts.js';
 
 const DSN_IMAGE = /\.(png|jpg|jpeg|gif|webp)$/i;
+const PICTURE = /\.(png|jpg|jpeg|gif|webp|svg|avif)$/i;
+const SVG = /\.svg$/i;
+export const PICTURE_SIZE = 512;
+const pathOf = (url) => url.replace(/[?#].*$/, '');
 const range = (n) => Array.from({ length: n }, (_, i) => i + 1);
 
 export const FACE_VALUES = Object.freeze({
@@ -26,7 +31,57 @@ function defaultLabel(type, v) {
   return String(v);
 }
 
-const usable = (url) => typeof url === 'string' && DSN_IMAGE.test(url);
+const usable = (url) => typeof url === 'string' && PICTURE.test(pathOf(url));
+
+export const drawsAsIs = (url) => DSN_IMAGE.test(url);
+
+export function pictureSizeOf(url, width, height, crop = null) {
+  if (crop) return [crop[2], crop[3]];
+  const w = width > 0 ? width : 0;
+  const h = height > 0 ? height : 0;
+  if (!w || !h) return [PICTURE_SIZE, PICTURE_SIZE];
+  if (!SVG.test(pathOf(url))) return [w, h];
+  const s = PICTURE_SIZE / Math.max(w, h);
+  return [Math.round(w * s), Math.round(h * s)];
+}
+
+export const asDsnLabel = (dataUrl) => `${dataUrl}#.png`;
+
+function loadPicture(src) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => resolve(img);
+    img.onerror = () => reject(new Error(`dicer: cannot load the face picture ${src}`));
+    img.src = src;
+  });
+}
+
+export async function rasterisePicture(url, load = loadPicture) {
+  const { src, crop } = splitCrop(url);
+  const img = await load(src);
+  if (crop) return asDsnLabel(cropImage(img, crop).toDataURL('image/png'));
+  const [w, h] = pictureSizeOf(src, img.naturalWidth, img.naturalHeight);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+  return asDsnLabel(canvas.toDataURL('image/png'));
+}
+
+export function dsnLabels(type, labels, rasterise = rasterisePicture) {
+  if (labels.every((l) => !usable(l) || drawsAsIs(l))) return labels;
+  return Promise.all(
+    labels.map((l, i) =>
+      !usable(l) || drawsAsIs(l)
+        ? l
+        : Promise.resolve(rasterise(l)).catch((err) => {
+            console.warn(err);
+            return defaultLabel(type, FACE_VALUES[type][i]);
+          }),
+    ),
+  );
+}
 
 export function faceLabels(type, images) {
   const values = FACE_VALUES[type];
@@ -74,6 +129,7 @@ export function registerFaceSystems(
   DiceSystem,
   themes = BUILTIN_THEMES,
   localize = (k) => globalThis.game?.i18n?.localize(k) ?? k,
+  rasterise = rasterisePicture,
 ) {
   const known = registered.get(dice3d) ?? new Set();
   registered.set(dice3d, known);
@@ -90,8 +146,16 @@ export function registerFaceSystems(
     );
     system.setMesh?.(pack.rounded ? 'rounded' : 'chamfered');
     dice3d.addSystem(system);
-    for (const [type, labels] of Object.entries(pack.faces))
-      dice3d.addDicePreset({ type, labels, system: id, font: iconPackFont(pack) });
+    for (const [type, labels] of Object.entries(pack.faces)) {
+      const add = (ready) =>
+        dice3d.addDicePreset({ type, labels: ready, system: id, font: iconPackFont(pack) });
+      const ready = dsnLabels(type, labels, rasterise);
+      if (Array.isArray(ready)) add(ready);
+      else
+        ready
+          .then(add)
+          .catch((err) => console.error(`dicer: cannot add the ${type} face pictures`, err));
+    }
     ids.push(id);
   }
   return ids;
