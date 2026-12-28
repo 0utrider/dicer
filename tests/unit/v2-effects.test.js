@@ -9,6 +9,7 @@ import {
   effectName,
   EFFECTS,
   fxUniforms,
+  pictureOf,
   registerEffects,
   sfxId,
   shake,
@@ -24,6 +25,8 @@ import { TIERS } from '../../src/render/quality.js';
 import { SCENES, meshBorrow } from '../../src/v2/effects/scenes.js';
 import { SCENE_CATALOG } from '../../src/effects/library/scene-catalog.js';
 import { DiceSFX } from '../helpers/dsn-api.js';
+import { existsSync } from 'node:fs';
+import { dualityTrailClass } from '../../src/v2/themes/duality.js';
 
 const EDGE = 0.04;
 
@@ -279,6 +282,19 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     now.mockReturnValue(500);
     sfx.render();
     expect(sfx.destroyed).toBe(true);
+  });
+
+  it('gives every effect its own picture in the Dice So Nice list, and ships it', () => {
+    const dice3d = { addSFXMode: vi.fn(), addSFXDefaults: vi.fn() };
+    registerEffects(dice3d, DiceSFX);
+    const classes = [...dice3d.addSFXMode.mock.calls.map(([cls]) => cls), dualityTrailClass(DiceSFX)];
+    const pictures = classes.map((cls) => cls.picture);
+    expect(pictures[0]).toBe(pictureOf(Object.keys(EFFECTS)[0]));
+    expect(new Set(pictures.slice(0, -1)).size).toBe(pictures.length - 1);
+    for (const url of pictures) {
+      expect(url).toMatch(/^modules\/dicer\/assets\/sfx\/[\w-]+\.webp$/);
+      expect(existsSync(url.replace('modules/dicer/', '')), url).toBe(true);
+    }
   });
 
   it('registers every v1 effect, the trail and the sparks, and default lines for players who never saved theirs', () => {

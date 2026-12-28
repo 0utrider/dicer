@@ -4,7 +4,7 @@ import { BURSTS } from '../../effects/library/bursts.js';
 import { CATALOGUE } from '../../effects/library/catalogue.js';
 import { DIE_EFFECTS } from '../../effects/library/die-effects.js';
 import { localScaleOf } from '../materials/bodies.js';
-import { GROUP } from '../sounds/register.js';
+import { GROUP, MODULE_ID } from '../sounds/register.js';
 import { tierConfig } from '../quality/state.js';
 import { jb2a } from './jb2a.js';
 import { SCENES } from './scenes.js';
@@ -14,6 +14,8 @@ export const EFFECTS = Object.freeze({ ...DIE_EFFECTS, ...CATALOGUE, ...BURSTS, 
 export const TRAIL_ID = 'DicerTrail';
 export const SPARKS_ID = 'DicerImpactSparks';
 export const sfxId = (id) => `Dicer.${id}`;
+export const PICTURE_DIR = 'assets/sfx';
+export const pictureOf = (id) => `modules/${MODULE_ID}/${PICTURE_DIR}/${id}.webp`;
 
 const ROLE_DAMAGE = Object.freeze({ ice: 'cold' });
 const TRAIL_REST_MS = 600;
@@ -127,6 +129,7 @@ export function effectClass(DiceSFX, mod, name) {
   return class extends DiceSFX {
     static id = sfxId(mod.id);
     static specialEffectName = name;
+    static picture = pictureOf(mod.id);
     static group = GROUP;
 
     async play() {
@@ -178,6 +181,7 @@ export function trailClass(DiceSFX, name, { id = TRAIL_ID, lookOf = null } = {})
     static id = id;
     static moments = ['throw'];
     static specialEffectName = name;
+    static picture = pictureOf('trail');
     static group = GROUP;
 
     async play() {
@@ -224,6 +228,7 @@ export function sparksClass(DiceSFX, name) {
     static id = SPARKS_ID;
     static moments = ['collide'];
     static specialEffectName = name;
+    static picture = pictureOf('impact-sparks');
     static group = GROUP;
 
     async play() {
