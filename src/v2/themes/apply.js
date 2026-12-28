@@ -1,6 +1,7 @@
 import { REACTIONS_SETTING, settingDefaults } from '../materials/defaults.js';
 import { INK_SETTING_DEFAULTS } from '../materials/inks.js';
 import { dsnAppearance, fontScaleOf, UNSET } from './dsn-look.js';
+import { refreshDsnWindows } from './dsn-window.js';
 import { themesFor } from './library.js';
 import { isShiftColorset, savedAppearance, shiftTheme } from './shift.js';
 
@@ -74,6 +75,7 @@ export async function applyAppearance(appearance, user = game.user, socket = gam
   const saved = user.getFlag(DSN, 'saved') ?? {};
   await user.setFlag(DSN, 'saved', { appearance: !!appearance, sfx: !!saved.sfx });
   socket?.emit(`module.${DSN}`, { type: 'update', user: user.id });
+  refreshDsnWindows(user);
 }
 
 export async function useTheme(theme, user, socket) {
