@@ -17,6 +17,7 @@ import {
   SPLAT_MS,
   THROW_MS,
 } from '../../pet/chunk/timeline.js';
+import { NATURAL_COLORS } from '../../pet/natural-colors.js';
 import { readPet } from '../../pet/pet-for.js';
 import { readPitch, shows } from '../../ui/pet-window.js';
 import { registerCatch } from './catch.js';
@@ -25,6 +26,9 @@ import { createPuddle, DOWN, PUDDLE_MS, puddleWait, risen, splatHit } from './sp
 import { createWardrobe } from './wardrobe.js';
 
 const MODULE = 'dicer';
+export const petTint = (kind, color, natural) =>
+  natural ? (NATURAL_COLORS[kind] ?? null) : color;
+
 export const MAX_PETS = 4;
 const MODEL_FIT = { mimic: 2 };
 const COLLIDER_SHARE = 0.75;
@@ -451,7 +455,7 @@ export function createPet({
   const ready = Promise.resolve(dice3d.addTabletopObject(object))
     .then(() => {
       if (removed || !object.model) return false;
-      creature = createModelCreature(object.model, natural ? null : color, {
+      creature = createModelCreature(object.model, petTint(kind, color, natural), {
         kind,
         drawHeight: MODEL_FIT[kind],
       });

@@ -8,6 +8,8 @@
 - **Rolling by hand works like Dicer 1 again.** The dice a roll needs appear on the table, start selected so one grab throws them all, and fade away after the roll. "Throw by hand" is always on the dice switch: if Dice So Nice settings block it, picking it says which, and the GM can turn them on in one click. Turn the grab-all off with **Grab all the dice of a hand roll at once**, and the fading with **Hand-thrown dice vanish after the roll**.
 - **The GM's hand-roll controls are back:** who may roll by hand, requiring it, follow-up rolls within 3 seconds that roll for you, and the **Roll by hand** column in Roll filters (Off or Always for each kind of roll).
 - **Drag dice from the chat dice bar onto the table** to throw them by hand.
+- **Letting go of hand-roll dice always throws them**, as in Dicer 1. Dice So Nice only throws if you shake them first, and otherwise puts them down on the table, where they stayed. Dice you put on the table yourself still work the Dice So Nice way.
+- **Fixed: pets set to natural colours showed white.** They wear their own colours again, a brown owl, a green frog and so on, as in Dicer 1.
 - **Typing in results shows Dicer 1's big faceted dice** in Foundry's Roll Resolution window, in your dice colours. Pixels and other electronic dice keep working.
 - **When the Dice Tray module or PF2e HUD is on, Dicer asks which dice bar to use**, as in Dicer 1.
 - **Give a Dicer theme to one die type, a kind of roll, or a character** from the theme browser, or from the new **Dice look** button on character sheets.

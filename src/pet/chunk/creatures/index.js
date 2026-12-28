@@ -18,6 +18,7 @@ import { spider } from './spider.js';
 import { skull } from './skull.js';
 import { drone } from './drone.js';
 import { REFORM_IN, outBack, smooth, span } from './parts.js';
+import { NATURAL_COLORS } from '../../natural-colors.js';
 
 /**
  * The creatures. Each is (color: '#rrggbb') -> Creature, where a Creature is
@@ -124,28 +125,7 @@ export const PET_MODELS = Object.fromEntries(
 /** The height a model kind is drawn at, when not the standing 1.5 (the mimic's open lid stands taller). */
 export const MODEL_FIT = { mimic: 2.0 };
 
-/** Each kind's own colour, for a pet set to natural colours (its PetSpec colour is null). */
-export const NATURAL_COLORS = {
-  mimic: '#9a6a32',
-  slime: '#2bb3a3',
-  dragonling: '#c0392b',
-  owl: '#8a5a2b',
-  frog: '#3f9b3a',
-  ghost: '#b9c4e8',
-  mushroom: '#c0392b',
-  eye: '#7b3fa8',
-  golem: '#7d7f86',
-  cat: '#e08a2c',
-  fox: '#d9682a',
-  lantern: '#e8b04a',
-  imp: '#b8322f',
-  robot: '#b08d57',
-  jester: '#8e44ad',
-  raven: '#40456a',
-  spider: '#6b4f8a',
-  skull: '#6fd08c',
-  drone: '#2fa8c9',
-};
+export { NATURAL_COLORS };
 /** A PetSpec's colour: its own, or its kind's natural one. */
 export const specColor = (spec) => spec?.color ?? NATURAL_COLORS[spec?.kind] ?? '#c9a227';
 

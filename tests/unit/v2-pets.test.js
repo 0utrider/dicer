@@ -684,3 +684,13 @@ describe('v2 pets and the rolls', () => {
     expect(hooks.once.mock.calls[1][1]()).toBeUndefined();
   });
 });
+
+describe('pet colours', () => {
+  it('paints a pet set to natural colours in its kind colour, as Dicer 1 does', async () => {
+    const { petTint } = await import('../../src/v2/pets/pets.js');
+    const { NATURAL_COLORS } = await import('../../src/pet/natural-colors.js');
+    expect(petTint('owl', '#284bcc', true)).toBe(NATURAL_COLORS.owl);
+    expect(petTint('owl', '#284bcc', false)).toBe('#284bcc');
+    expect(petTint('unknown', '#284bcc', true)).toBeNull();
+  });
+});

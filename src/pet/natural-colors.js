@@ -1,0 +1,22 @@
+/** Each kind's own colour, for a pet set to natural colours (its PetSpec colour is null). */
+export const NATURAL_COLORS = {
+  mimic: '#9a6a32',
+  slime: '#2bb3a3',
+  dragonling: '#c0392b',
+  owl: '#8a5a2b',
+  frog: '#3f9b3a',
+  ghost: '#b9c4e8',
+  mushroom: '#c0392b',
+  eye: '#7b3fa8',
+  golem: '#7d7f86',
+  cat: '#e08a2c',
+  fox: '#d9682a',
+  lantern: '#e8b04a',
+  imp: '#b8322f',
+  robot: '#b08d57',
+  jester: '#8e44ad',
+  raven: '#40456a',
+  spider: '#6b4f8a',
+  skull: '#6fd08c',
+  drone: '#2fa8c9',
+};
