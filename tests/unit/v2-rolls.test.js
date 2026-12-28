@@ -140,10 +140,10 @@ describe('v2 roll filters', () => {
 
 describe('v2 player colours with a number size', () => {
   it('colours a die that only carries its number size, and keeps the size', () => {
-    const sized = die({ appearance: { dieFontScale: 65 } });
+    const sized = die({ appearance: { fontScale: { d6: 0.845 } } });
     dressRoll(null, { roll: rollOf(sized), user: { color: '#3366ff' } }, { playerColours: true });
     expect(sized.options.appearance).toEqual({
-      dieFontScale: 65,
+      fontScale: { d6: 0.845 },
       background: '#3366ff',
       edge: '#3366ff',
     });

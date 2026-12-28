@@ -3,7 +3,12 @@ import { normalizeAppearance } from '../../src/look/appearance.js';
 import { lostScale, wears } from '../../src/v2/themes/apply.js';
 import { dressRoll, roleSlot } from '../../src/v2/themes/actors.js';
 import { registerThemeSettings } from '../../src/v2/themes/choice.js';
-import { dsnAppearance } from '../../src/v2/themes/dsn-look.js';
+import {
+  dsnAppearance,
+  namesColorset,
+  sizedRollLook,
+  sizeOnlyLook,
+} from '../../src/v2/themes/dsn-look.js';
 import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 
 const DSN = 'dice-so-nice';
@@ -72,7 +77,7 @@ describe('issue 31: number size on dice with a role', () => {
     globalThis.game = { settings: { get: () => ({}) } };
     dressRoll(null, { roll: { dice }, user: worn }, { dice3d });
     delete globalThis.game;
-    expect(dice.map((d) => d.options.appearance?.dieFontScale)).toEqual([75, 65]);
+    expect(dice.map((d) => d.options.appearance?.fontScale?.d6)).toEqual([0.975, 0.845]);
   });
 });
 
@@ -80,5 +85,39 @@ describe('issue 32: theme numbers outside their limits', () => {
   it('go to the nearest limit', () => {
     const size = (v) => normalizeAppearance({ numbers: { size: v } }).numbers.size;
     expect([0.5, 0.6, 1.4, 1.6].map(size)).toEqual([0.6, 0.6, 1.4, 1.4]);
+  });
+});
+
+describe('issue 36: number size Dice So Nice reads', () => {
+  const theme = structuredClone(BUILTIN_THEMES[0]);
+  delete theme.perType;
+  theme.appearance = normalizeAppearance({
+    ...theme.appearance,
+    numbers: { ...theme.appearance.numbers, size: 1.4 },
+  });
+
+  it('sends the size as the die`s fontScale, without naming a colorset whose table Dice So Nice shares', () => {
+    const look = sizedRollLook(dsnAppearance(theme).global, 'd6');
+    expect(look.fontScale.d6).toBeCloseTo(1.3 * 1.4, 3);
+    expect(look).not.toHaveProperty('colorset');
+    expect(look).not.toHaveProperty('dieFontScale');
+    expect(look.font).toMatch(/, dicer-size-140$/);
+  });
+
+  it('leaves the size out on a die that names a colorset, which would carry it to later dice', () => {
+    const look = sizedRollLook(dsnAppearance(theme).global, 'd6', { colorset: true });
+    expect(look).not.toHaveProperty('fontScale');
+    const colorsets = { fire: {}, custom: {} };
+    expect(namesColorset({ options: { flavor: 'fire' } }, colorsets)).toBe(true);
+    expect(namesColorset({ options: { flavor: 'Fireball' } }, colorsets)).toBe(false);
+    expect(namesColorset({ options: {} }, undefined)).toBe(false);
+  });
+
+  it('gives a die of the player`s own look only its size, and nothing at the usual size', () => {
+    expect(sizeOnlyLook({ fontScale: { d20: 0.65 } }, 'd20').fontScale.d20).toBe(0.65);
+    expect(sizeOnlyLook({ fontScale: { d20: 1 } }, 'd20')).toBeNull();
+    expect(sizeOnlyLook({ font: 'Caveat', fontScale: { d20: 0.65 } }, 'd20').font).toBe(
+      'Caveat, dicer-size-65',
+    );
   });
 });

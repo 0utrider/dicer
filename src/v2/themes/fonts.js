@@ -79,6 +79,7 @@ export async function loadThemeFonts(
     fonts = globalThis.document?.fonts,
     FontFace = globalThis.FontFace,
     route = defaultRoute,
+    fontConfig = globalThis.foundry?.applications?.settings?.menus?.FontConfig,
   } = {},
 ) {
   if (!fonts || !FontFace) return false;
@@ -89,11 +90,20 @@ export async function loadThemeFonts(
       if (typeof id !== 'string' || !id.startsWith('file:') || loading.has(id)) continue;
       const family = fontFamilyOf(id);
       const url = route(id.slice(5).split('/').map(encodeURIComponent).join('/'));
-      if (config?.fontDefinitions)
-        config.fontDefinitions[family] ??= { editor: false, fonts: [{ urls: [url] }] };
-      const face = new FontFace(family, `url("${url}")`);
-      fonts.add(face);
-      loading.set(id, preloadFonts([face]));
+      const definition = { editor: true, fonts: [{ urls: [url] }] };
+      if (config?.fontDefinitions) config.fontDefinitions[family] ??= definition;
+      if (fontConfig?.loadFont)
+        loading.set(
+          id,
+          Promise.resolve(fontConfig.loadFont(family, definition)).catch((err) =>
+            console.warn(`dicer: cannot load the font ${family}`, err),
+          ),
+        );
+      else {
+        const face = new FontFace(family, `url("${url}")`);
+        fonts.add(face);
+        loading.set(id, preloadFonts([face]));
+      }
       fresh.push(id);
     }
   await Promise.all(fresh.map((id) => loading.get(id)));

@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **A theme's number size shows on the table again** ([#36](https://github.com/roileaf/dicer/issues/36)). Dice So Nice did not read the size Dicer sent, so 0.6 and 1.4 looked the same. Dicer now sends it the way Dice So Nice reads it, without changing the size of other dice. A die whose formula names a Dice So Nice colorset keeps the usual size.
+- **Save in 3D Dice Settings keeps a theme with an add-on's font** ([#37](https://github.com/roileaf/dicer/issues/37)). The font is now listed in Dice So Nice's font choices, so saving without changes no longer switches the dice to the default theme. These fonts also show in Foundry's text editor, as Dicer's own fonts do.
 - **Crystal and bullet dice are coming back.** Dicer 1's crystal d4, d8 and d10 and its bullet d6 can be picked again in the theme editor, once Dice So Nice can draw a die shape without a 3D model (a change sent to Dice So Nice). Until then the choice stays hidden and the dice keep their classic shape.
 - **Rolling by hand in steps no longer picks up dice you already threw.** When a roll comes in steps (a d20, then its damage), only the new step's dice start selected, so one grab throws them and the dice already on the table keep their result.
 

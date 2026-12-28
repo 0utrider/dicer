@@ -178,7 +178,27 @@ describe('v2 theme API: fonts', () => {
     expect(added.map((f) => [f.family, f.src])).toEqual([
       ['Dicer xmy-pack-Big-Font', `url("/modules/${MOD}/fonts/Big%20Font.woff2")`],
     ]);
-    expect(config.fontDefinitions['Dicer xmy-pack-Big-Font'].editor).toBe(false);
+    expect(config.fontDefinitions['Dicer xmy-pack-Big-Font'].editor).toBe(true);
+  });
+
+  it('loads a theme`s font file through Foundry, so Dice So Nice`s font list keeps it (issue 37)', async () => {
+    const font = `file:modules/${MOD}/fonts/Other.woff2`;
+    const t = { appearance: { numbers: { font } }, perType: {} };
+    const loadFont = vi.fn(async () => true);
+    const added = [];
+    const options = {
+      config: { fontDefinitions: {} },
+      FontFace: class {},
+      fonts: { add: (f) => added.push(f) },
+      route: (p) => `/${p}`,
+      fontConfig: { loadFont },
+    };
+    expect(await loadThemeFonts([t], options)).toBe(true);
+    expect(loadFont).toHaveBeenCalledWith('Dicer xmy-pack-Other', {
+      editor: true,
+      fonts: [{ urls: [`/modules/${MOD}/fonts/Other.woff2`] }],
+    });
+    expect(added).toEqual([]);
   });
 });
 
@@ -367,7 +387,8 @@ describe('v2 theme API: the player`s dice', () => {
     await until(() => expect(dsn()).toEqual(look(`${MOD}.a`)));
     const later = { faces: 20, denomination: 'd20', options: {} };
     dressRoll(null, { roll: { dice: [later] }, user }, { dice3d });
-    expect(later.options.appearance).toEqual({ dieFontScale: 76 });
+    expect(Object.keys(later.options.appearance)).toEqual(['fontScale', 'font']);
+    expect(later.options.appearance.fontScale.d20).toBe(0.76);
   });
 });
 
@@ -412,7 +433,7 @@ describe('v2 theme API: actors and rolls', () => {
     );
     expect(basic).toMatchObject({ background: '#aa0000', labelInk: 'auto' });
     expect(basic.diceColor).toBeUndefined();
-    expect(Object.keys(fire)).toEqual(['dieFontScale']);
+    expect(Object.keys(fire)).toEqual(['fontScale', 'font']);
     expect(set).toBe(own);
     expect(roll([die()], flagDoc('a2'))).toEqual([undefined]);
   });
@@ -610,12 +631,12 @@ describe('v2 number size on the table', () => {
     });
     const dice = [d(20), d(6), d(4), d(8), d(20, { flavor: 'fire' }), d(20, { colorset: 'fire' })];
     dressRoll(null, { roll: { dice }, user }, { dice3d });
-    expect(dice.map((x) => x.options.appearance?.dieFontScale ?? null)).toEqual([
-      65,
-      65,
-      120,
+    expect(dice.map((x) => x.options.appearance?.fontScale?.[`d${x.faces}`] ?? null)).toEqual([
+      0.65,
+      0.845,
+      1.2,
       null,
-      65,
+      0.65,
       null,
     ]);
   });
@@ -633,7 +654,7 @@ describe('v2 number size on the table', () => {
     });
     const dice = [d(20), d(4)];
     dressRoll('m1', { roll: { dice }, user: null }, { dice3d, actorOf: () => actor });
-    expect(dice.map((x) => x.options.appearance.dieFontScale)).toEqual([50, 50]);
+    expect(dice.map((x) => x.options.appearance.fontScale[`d${x.faces}`])).toEqual([0.5, 0.5]);
   });
 });
 

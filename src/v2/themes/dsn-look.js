@@ -179,12 +179,34 @@ export function dieFontScaleOf(look, type) {
   return pct === 100 ? null : pct;
 }
 
-export function sizedRollLook(look, type) {
+const sizeMark = (font, pct) => (pct && font ? `${font}, dicer-size-${pct}` : font);
+
+export function sizedRollLook(look, type, { colorset = false } = {}) {
   const out = rollLook(look);
   const pct = dieFontScaleOf(out, type);
-  out.fontScale = { ...FONT_SCALE };
-  if (pct) out.dieFontScale = pct;
+  delete out.colorset;
+  if (colorset) delete out.fontScale;
+  else {
+    out.fontScale = { ...FONT_SCALE, ...out.fontScale };
+    out.font = sizeMark(out.font, pct);
+  }
   return out;
+}
+
+export function sizeOnlyLook(look, type) {
+  const pct = dieFontScaleOf(look, type);
+  if (!pct) return null;
+  const out = { fontScale: { ...FONT_SCALE, [type]: look.fontScale[type] } };
+  if (typeof look.font === 'string' && look.font && look.font !== 'auto')
+    out.font = sizeMark(look.font, pct);
+  return out;
+}
+
+export function namesColorset(die, colorsets = globalThis.game?.dice3d?.exports?.COLORSETS) {
+  const o = die?.options ?? {};
+  return [o.type, o.flavor, die?.flavor].some(
+    (v) => typeof v === 'string' && !!colorsets && Object.hasOwn(colorsets, v),
+  );
 }
 
 let looks = new WeakMap();

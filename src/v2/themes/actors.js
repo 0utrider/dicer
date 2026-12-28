@@ -5,11 +5,12 @@ import { normalizeAppearance } from '../../look/appearance.js';
 import { DSN, themeInUse, wears } from './apply.js';
 import { changedTheme } from './choice.js';
 import {
-  dieFontScaleOf,
   dsnAppearance,
   dsnLook,
+  namesColorset,
   rollLook,
   sizedRollLook,
+  sizeOnlyLook,
   solidLook,
 } from './dsn-look.js';
 import { themeById, themesFor } from './library.js';
@@ -159,26 +160,30 @@ export function dressRoll(
     const own = die.options?.appearance;
     const type = dieType(die);
     // a die may name a whole Dicer look, as Dicer 1 let it
-    if (isDicerLook(own)) die.options.appearance = sizedRollLook(convertLook(own), type);
+    const colorset = namesColorset(die);
+    if (isDicerLook(own))
+      die.options.appearance = sizedRollLook(convertLook(own), type, { colorset });
     else if (own || die.options?.colorset) continue;
     else if (roleOf(die, dice3d) !== 'basic') {
       const role = roleOf(die, dice3d);
       const slot =
         roleSlot(role, type, { dice3d, user: context.user, actor }) ??
         (look ? (look[type] ?? look.global) : isObj(worn?.[type]) ? worn[type] : worn?.global);
-      const pct = dieFontScaleOf(slot, type);
-      if (pct) {
+      const sized = sizeOnlyLook(slot, type);
+      if (sized) {
         die.options ??= {};
-        die.options.appearance = { dieFontScale: pct };
+        die.options.appearance = sized;
       }
     } else if (look) {
       die.options ??= {};
-      die.options.appearance = sizedRollLook(look[type] ?? look.global, type);
+      die.options.appearance = sizedRollLook(look[type] ?? look.global, type, { colorset });
     } else {
-      const pct = dieFontScaleOf(isObj(worn?.[type]) ? worn[type] : worn?.global, type);
-      if (pct) {
+      const sized = colorset
+        ? null
+        : sizeOnlyLook(isObj(worn?.[type]) ? worn[type] : worn?.global, type);
+      if (sized) {
         die.options ??= {};
-        die.options.appearance = { dieFontScale: pct };
+        die.options.appearance = sized;
       }
     }
   }
