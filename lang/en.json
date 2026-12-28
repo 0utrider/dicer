@@ -1702,7 +1702,25 @@
         "AllowedHint": "Players who may throw their own dice (Dice So Nice's interactive throws). Everyone else's dice roll for them, whatever their Dice So Nice settings say.",
         "RequiredHint": "Players allowed to roll by hand always do, whatever they chose under Roll filters or in Dice So Nice. A kind of roll the world default there sets to Off is exempt. Needs interactive throws allowed in Dice So Nice's settings.",
         "FollowUpsHint": "A roll that starts within 3 seconds of your hand throw landing (a flat check, an automatic damage roll) rolls for you, with no second throw. Also applies when the GM requires hand rolls.",
-        "DiceFormHint": "In Foundry's window for typing in dice results, each die is drawn as a big faceted die in your Dice So Nice colours, with its number on the front face, so new players see which die to roll."
+        "DiceFormHint": "In Foundry's window for typing in dice results, each die is drawn as a big faceted die in your Dice So Nice colours, with its number on the front face, so new players see which die to roll.",
+        "LikeV1": {
+          "Name": "Hand-thrown dice vanish after the roll (Dicer 1)",
+          "Hint": "As in Dicer 1: the dice you need appear on the table when a roll asks to be thrown by hand, and fade away once they land. Turns on Dice So Nice's \"spawn the dice\" option once for each player (they can turn it off again in Dice So Nice), and again when they pick \"throw by hand\" on Dicer's dice switch. Dice a player put on the table themselves stay."
+        },
+        "NotAllowed": "The GM doesn't let you throw dice by hand in this world (Dicer: Who may roll by hand). Your dice are rolled for you.",
+        "AskGm": "Throwing by hand needs these Dice So Nice settings: {settings}. Ask your GM to turn them on.",
+        "OwnDice": "Turn your 3D dice on in your own Dice So Nice settings first.",
+        "FixTitle": "Turn on hand throws",
+        "FixText": "Throwing by hand needs these Dice So Nice settings, which are off in this world: {settings}. Turn them on now?",
+        "FixReload": "Foundry reloads afterwards (Persistent dice needs a reload). Players already connected should reload too.",
+        "FixButton": "Turn on hand throws",
+        "Block": {
+          "interactiveThrows": "Interactive throws (allowed)",
+          "allowInteractivity": "Rolled dice can be grabbed",
+          "persistentDice": "Persistent dice",
+          "immediatelyDisplayChatMessages": "Chat messages wait for the dice (Immediately display chat messages off)",
+          "visibility": "3D dice shown (your own Dice So Nice setting)"
+        }
       }
     }
   }

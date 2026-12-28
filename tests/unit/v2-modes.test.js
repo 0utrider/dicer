@@ -2,12 +2,14 @@ import { describe, expect, it, vi, afterEach } from 'vitest';
 import {
   currentMode,
   handAvailable,
+  handBlockers,
   manualConfig,
   manualOn,
   modesHere,
   nextMode,
   rolledConfig,
   setMode,
+  stepMode,
 } from '../../src/v2/tray/modes.js';
 import { flagDoc } from '../helpers/v2-world.js';
 
@@ -25,10 +27,22 @@ const CONFIG = {
   },
 };
 
-function world({ core = {}, dsn = {}, own = {}, manualRolls = true, dsnOn = true } = {}) {
+function world({
+  core = {},
+  dsn = {},
+  own = {},
+  manualRolls = true,
+  dsnOn = true,
+  gm = false,
+  allowed = 'all',
+  likeV1 = true,
+  confirm = async () => true,
+} = {}) {
   const values = new Map([
     ['core.diceConfiguration', core],
     ['dicer.manualStash', {}],
+    ['dicer.handRollsAllowed', allowed],
+    ['dicer.handDiceLikeV1', likeV1],
     ['dice-so-nice.interactiveThrows', '1'],
     ['dice-so-nice.allowInteractivity', true],
     ['dice-so-nice.persistentDice', true],
@@ -38,7 +52,7 @@ function world({ core = {}, dsn = {}, own = {}, manualRolls = true, dsnOn = true
   const user = flagDoc(
     'u1',
     { 'dice-so-nice': { settings: own } },
-    { hasPermission: () => manualRolls },
+    { hasPermission: () => manualRolls, isGM: gm, role: gm ? 4 : 1 },
   );
   const game = {
     user,
@@ -47,10 +61,10 @@ function world({ core = {}, dsn = {}, own = {}, manualRolls = true, dsnOn = true
       get: (m, k) => values.get(`${m}.${k}`),
       set: vi.fn(async (m, k, v) => void values.set(`${m}.${k}`, v)),
     },
-    i18n: { localize: (k) => k, format: (k) => k },
+    i18n: { localize: (k) => k, format: (k, d) => `${k}:${d?.settings ?? ''}` },
   };
   const ui = { notifications: { info: vi.fn(), warn: vi.fn() } };
-  return { game, CONFIG, ui, values, user };
+  return { game, CONFIG, ui, values, user, confirm: vi.fn(confirm), reload: vi.fn() };
 }
 
 afterEach(() => vi.restoreAllMocks());
@@ -82,6 +96,7 @@ describe('v2 dice mode switch: modes', () => {
     expect(currentMode(w)).toBe('hand');
     expect(w.values.get('core.diceConfiguration')).toEqual({});
     expect(w.user.getFlag('dice-so-nice', 'settings').interactiveThrowsUser).toBe('on');
+    expect(w.user.getFlag('dice-so-nice', 'settings').interactiveThrowsAutoSpawn).toBe(true);
     await setMode('auto', w);
     expect(currentMode(w)).toBe('auto');
     expect(w.user.getFlag('dice-so-nice', 'settings').interactiveThrowsUser).toBe('default');
@@ -100,18 +115,20 @@ describe('v2 dice mode switch: modes', () => {
     expect(never.user.setFlag).not.toHaveBeenCalled();
   });
 
-  it('offers by hand only where Dice So Nice allows interactive throws', () => {
+  it('offers by hand wherever Dice So Nice is on and the GM lets the player', () => {
     expect(modesHere(world())).toEqual(['auto', 'manual', 'hand']);
     for (const w of [
       world({ dsn: { interactiveThrows: '0' } }),
       world({ dsn: { persistentDice: false } }),
       world({ dsn: { immediatelyDisplayChatMessages: true } }),
       world({ own: { visibility: 'none' } }),
-      world({ dsnOn: false }),
     ]) {
       expect(handAvailable(w)).toBe(false);
-      expect(modesHere(w)).toEqual(['auto', 'manual']);
+      expect(modesHere(w)).toEqual(['auto', 'manual', 'hand']);
     }
+    expect(modesHere(world({ dsnOn: false }))).toEqual(['auto', 'manual']);
+    expect(modesHere(world({ allowed: 'trusted' }))).toEqual(['auto', 'manual']);
+    expect(modesHere(world({ allowed: 'gm', gm: true }))).toEqual(['auto', 'manual', 'hand']);
   });
 
   it('does not type in dice without the Make Manual Rolls permission', async () => {
@@ -121,9 +138,72 @@ describe('v2 dice mode switch: modes', () => {
     expect(currentMode(w)).toBe('auto');
   });
 
-  it('refuses by hand where it is off, with a word on why', async () => {
-    const w = world({ dsn: { interactiveThrows: '0' } });
+  it('tells a player which Dice So Nice settings block hand throws, and to ask the GM', async () => {
+    const w = world({ dsn: { interactiveThrows: '0', persistentDice: false } });
+    expect(handBlockers(w)).toEqual(['interactiveThrows', 'persistentDice']);
     expect(await setMode('hand', w)).toBe(false);
-    expect(w.ui.notifications.warn).toHaveBeenCalledWith('DICER.Manual.NoHand');
+    expect(w.ui.notifications.warn).toHaveBeenCalledWith(
+      'DICER.V2.Rolling.AskGm:DICER.V2.Rolling.Block.interactiveThrows, DICER.V2.Rolling.Block.persistentDice',
+    );
+    expect(w.confirm).not.toHaveBeenCalled();
+    expect(w.values.get('dice-so-nice.interactiveThrows')).toBe('0');
+    const own = world({ own: { visibility: 'none' } });
+    await setMode('hand', own);
+    expect(own.ui.notifications.warn).toHaveBeenCalledWith('DICER.V2.Rolling.OwnDice');
+  });
+
+  it('turns hand throws on for a GM who confirms, then reloads for persistent dice', async () => {
+    const w = world({
+      gm: true,
+      dsn: {
+        interactiveThrows: '0',
+        allowInteractivity: false,
+        persistentDice: false,
+        immediatelyDisplayChatMessages: true,
+      },
+    });
+    expect(await setMode('hand', w)).toBe(true);
+    expect(w.confirm).toHaveBeenCalledWith(w, [
+      'interactiveThrows',
+      'allowInteractivity',
+      'persistentDice',
+      'immediatelyDisplayChatMessages',
+    ]);
+    expect(w.values.get('dice-so-nice.interactiveThrows')).toBe('1');
+    expect(w.values.get('dice-so-nice.allowInteractivity')).toBe(true);
+    expect(w.values.get('dice-so-nice.persistentDice')).toBe(true);
+    expect(w.values.get('dice-so-nice.immediatelyDisplayChatMessages')).toBe(false);
+    expect(w.user.getFlag('dice-so-nice', 'settings').interactiveThrowsUser).toBe('on');
+    expect(w.reload).toHaveBeenCalledTimes(1);
+    const quick = world({ gm: true, dsn: { allowInteractivity: false } });
+    expect(await setMode('hand', quick)).toBe(true);
+    expect(quick.reload).not.toHaveBeenCalled();
+    expect(currentMode(quick)).toBe('hand');
+  });
+
+  it('changes nothing when the GM says no', async () => {
+    const w = world({ gm: true, dsn: { persistentDice: false }, confirm: async () => false });
+    expect(await setMode('hand', w)).toBe(false);
+    expect(w.values.get('dice-so-nice.persistentDice')).toBe(false);
+    expect(w.reload).not.toHaveBeenCalled();
+  });
+
+  it('refuses by hand for a player the GM does not allow', async () => {
+    const w = world({ allowed: 'none' });
+    expect(await setMode('hand', w)).toBe(false);
+    expect(w.ui.notifications.warn).toHaveBeenCalledWith('DICER.V2.Rolling.NotAllowed');
+  });
+
+  it('steps on past a refused hand mode, so the switch never sticks', async () => {
+    const w = world({ dsn: { interactiveThrows: '0' } });
+    await setMode('manual', w);
+    expect(await stepMode(w)).toBe(true);
+    expect(currentMode(w)).toBe('auto');
+  });
+
+  it('leaves the dice on the table when the Dicer 1 vanish setting is off', async () => {
+    const w = world({ likeV1: false });
+    await setMode('hand', w);
+    expect(w.user.getFlag('dice-so-nice', 'settings').interactiveThrowsAutoSpawn).toBeUndefined();
   });
 });

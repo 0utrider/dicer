@@ -8,7 +8,9 @@ import {
   hookFirst,
   registerHandRolls,
   registerHandSettings,
+  spawnHandDice,
 } from '../../src/v2/rolls/hand.js';
+import { flagDoc } from '../helpers/v2-world.js';
 import { buildForm } from '../../src/ui/roll-filters.js';
 
 const me = { id: 'me', role: 1, isGM: false };
@@ -159,7 +161,13 @@ describe('v2 hand-roll hooks', () => {
     const register = vi.fn();
     registerHandSettings({ register });
     const keys = register.mock.calls.map(([, key]) => key);
-    expect(keys).toEqual(['handRollsAllowed', 'handRollsRequired', 'handFollowUps', 'handRolls']);
+    expect(keys).toEqual([
+      'handRollsAllowed',
+      'handRollsRequired',
+      'handFollowUps',
+      'handDiceLikeV1',
+      'handRolls',
+    ]);
     expect(register.mock.calls[0][2]).toMatchObject({ scope: 'world', default: 'all' });
     expect(register.mock.calls[2][2]).toMatchObject({ scope: 'user', default: true });
   });
@@ -187,5 +195,35 @@ describe('v2 roll filters hand column', () => {
     const worldAll = form.querySelector('select[name="world.hand.all"]');
     expect([...worldAll.options].map((o) => o.value)).toEqual(['off', 'ask', 'always']);
     expect(form.textContent).toContain('DICER.RollFilters.HandIntro');
+  });
+});
+
+describe('v2 hand-thrown dice vanish after the roll', () => {
+  it('turns on Dice So Nice`s dice spawning once per player, then leaves their choice alone', async () => {
+    const user = flagDoc('u1', { 'dice-so-nice': { settings: { ambiance: 'x' } } });
+    expect(await spawnHandDice(user)).toBe(true);
+    expect(user.getFlag('dice-so-nice', 'settings')).toEqual({
+      ambiance: 'x',
+      interactiveThrowsAutoSpawn: true,
+    });
+    await user.setFlag('dice-so-nice', 'settings', { interactiveThrowsAutoSpawn: false });
+    expect(await spawnHandDice(user)).toBe(false);
+    expect(user.getFlag('dice-so-nice', 'settings').interactiveThrowsAutoSpawn).toBe(false);
+    expect(await spawnHandDice(user, { once: false })).toBe(true);
+    expect(user.getFlag('dice-so-nice', 'settings').interactiveThrowsAutoSpawn).toBe(true);
+  });
+
+  it('does it at ready while the world setting is on and Dice So Nice is active', async () => {
+    const ready = [];
+    const h = { on: vi.fn(), once: (name, fn) => name === 'ready' && ready.push(fn) };
+    const user = flagDoc('u1');
+    const game = { user, modules: new Map([['dice-so-nice', { active: true }]]) };
+    registerHandRolls(h, { game: () => game, get: settings({ handDiceLikeV1: false }) });
+    registerHandRolls(h, { game: () => game, get: settings() });
+    ready.forEach((fn) => fn());
+    await Promise.resolve();
+    await Promise.resolve();
+    expect(user.getFlag('dice-so-nice', 'settings').interactiveThrowsAutoSpawn).toBe(true);
+    expect(user.getFlag('dicer', 'handDiceSpawned')).toBe(true);
   });
 });

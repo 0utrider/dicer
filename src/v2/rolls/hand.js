@@ -7,6 +7,7 @@ const REQUEST = 'interactive';
 export const HAND_KINDS = Object.freeze(['initiative', 'combat', 'damage', 'big']);
 export const HAND_MODES = Object.freeze(['off', 'always']);
 export const FOLLOW_MS = 3000;
+export const SPAWN_FLAG = 'handDiceSpawned';
 export const HAND_WINDOW = Object.freeze({
   modes: HAND_MODES,
   unset: 'DICER.V2.Rolling.HandDsn',
@@ -82,6 +83,15 @@ export function hookFirst(hooks, name, fn) {
   return id;
 }
 
+export async function spawnHandDice(user, { once = true } = {}) {
+  if (!user?.getFlag) return false;
+  if (once && user.getFlag(MODULE, SPAWN_FLAG)) return false;
+  const on = user.getFlag(DSN, 'settings')?.interactiveThrowsAutoSpawn === true;
+  if (!on) await user.setFlag(DSN, 'settings', { interactiveThrowsAutoSpawn: true });
+  if (once) await user.setFlag(MODULE, SPAWN_FLAG, true);
+  return !on;
+}
+
 const reader = (settings) => (key, fallback) => {
   try {
     return settings().get(MODULE, key) ?? fallback;
@@ -122,6 +132,14 @@ export function registerHandSettings(settings = globalThis.game.settings) {
     type: Boolean,
     default: true,
   });
+  settings.register(MODULE, 'handDiceLikeV1', {
+    name: 'DICER.V2.Rolling.LikeV1.Name',
+    hint: 'DICER.V2.Rolling.LikeV1.Hint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+  });
   settings.register(MODULE, 'handRolls', {
     scope: 'user',
     config: false,
@@ -139,6 +157,13 @@ export function registerHandRolls(
   } = {},
 ) {
   let followUntil = -Infinity;
+  hooks.once?.('ready', () => {
+    const g = game();
+    if (!g?.modules?.get?.(DSN)?.active || get('handDiceLikeV1', true) !== true) return;
+    spawnHandDice(g.user).catch((err) =>
+      console.warn('dicer: cannot make hand-thrown dice vanish after the roll', err),
+    );
+  });
   hooks.on('diceSoNicePendingThrowClosed', (messageId) => {
     try {
       const g = game();
