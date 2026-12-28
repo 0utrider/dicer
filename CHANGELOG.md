@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.8
 
 - **A theme's number size shows on the table again** ([#36](https://github.com/roileaf/dicer/issues/36)). Dice So Nice did not read the size Dicer sent, so 0.6 and 1.4 looked the same. Dicer now sends it the way Dice So Nice reads it, without changing the size of other dice. A die whose formula names a Dice So Nice colorset keeps the usual size.
 - **Save in 3D Dice Settings keeps a theme with an add-on's font** ([#37](https://github.com/roileaf/dicer/issues/37)). The font is now listed in Dice So Nice's font choices, so saving without changes no longer switches the dice to the default theme. These fonts also show in Foundry's text editor, as Dicer's own fonts do.
