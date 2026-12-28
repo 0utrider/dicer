@@ -1,4 +1,5 @@
-import { GROUP } from '../sounds/register.js';
+import { GROUP, MODULE_ID } from '../sounds/register.js';
+import { forgetLooks } from './dsn-look.js';
 
 export const EDGE_MESHES = Object.freeze(
   [
@@ -76,21 +77,55 @@ export function reround(position, normal, ratio) {
   return true;
 }
 
+export const ROUNDED_SOURCE = `modules/${MODULE_ID}/assets/meshes/dice-so-nice/rounded.json`;
+
+const route = (path) => globalThis.foundry?.utils?.getRoute?.(path) ?? `/${path}`;
+
+export async function loadRounded(path = ROUNDED_SOURCE) {
+  const res = await fetch(route(path));
+  if (!res.ok) throw new Error(`${path}: ${res.status}`);
+  return (await res.json()).meshes;
+}
+
+const bytes = (base64) => Uint8Array.from(atob(base64), (c) => c.charCodeAt(0)).buffer;
+
+export function decodeMesh({ position, normal, uv, index, layout }) {
+  return {
+    position: new Float32Array(bytes(position)),
+    normal: new Float32Array(bytes(normal)),
+    uv: Float32Array.from(new Uint16Array(bytes(uv)), (v) => v / 65535),
+    index: new Uint16Array(bytes(index)),
+    layout,
+  };
+}
+
+export function edgeMeshesOf(meshes) {
+  const out = [];
+  for (const [shape, data] of Object.entries(meshes ?? {})) {
+    const base = decodeMesh(data);
+    for (const { name, ratio } of EDGE_MESHES) {
+      const position = base.position.slice();
+      reround(position, base.normal, ratio);
+      out.push({ ...base, name, shape, position });
+    }
+  }
+  return out;
+}
+
 export function registerEdgeMeshes(
   dice3d,
   DiceSystem,
-  localize = (k) => globalThis.game?.i18n?.localize(k) ?? k,
-  group = GROUP,
+  {
+    localize = (k) => globalThis.game?.i18n?.localize(k) ?? k,
+    group = GROUP,
+    load = loadRounded,
+    forget = forgetLooks,
+  } = {},
 ) {
-  if (typeof dice3d?.addMeshVariant !== 'function') return [];
-  const keys = [];
-  for (const { key, name, ratio } of EDGE_MESHES) {
+  if (typeof dice3d?.addDiceMesh !== 'function') return { keys: [], ready: Promise.resolve([]) };
+  const systems = [];
+  for (const { key, name } of EDGE_MESHES) {
     if (made.has(key)) continue;
-    const shapes = dice3d.addMeshVariant(name, 'rounded', (position, normal) => {
-      reround(position, normal, ratio);
-    });
-    if (!shapes?.length) continue;
-    made.add(key);
     const system = new DiceSystem(
       `dicer-edges-${key}`,
       `${localize('DICER.V2.Edges')}: ${localize(`DICER.Appearance.Edge.${NAMES[key]}`)}`,
@@ -99,7 +134,24 @@ export function registerEdgeMeshes(
     );
     system.setMesh?.(name);
     dice3d.addSystem(system);
-    keys.push(key);
+    made.add(key);
+    systems.push(system);
   }
-  return keys;
+  const keys = [...made];
+  const ready = Promise.resolve()
+    .then(load)
+    .then((meshes) => {
+      const list = edgeMeshesOf(meshes);
+      if (!list.length) throw new Error('no mesh');
+      for (const mesh of list) dice3d.addDiceMesh(mesh);
+      return keys;
+    })
+    .catch((err) => {
+      console.error('dicer: cannot make the rounded edges, the dice keep the rounded die', err);
+      made.clear();
+      for (const system of systems) system.setMesh?.('rounded');
+      forget();
+      return [];
+    });
+  return { keys, ready };
 }

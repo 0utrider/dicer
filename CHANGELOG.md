@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Crisp, Round and Very round edges on Dice So Nice 7.1.** Dice So Nice 7.1 lets modules add their own dice meshes. Dicer ships a copy of Dice So Nice's rounded dice and re-rounds it for each step, so the three steps draw their own dice with the edge color and the blending of the faces following the new edges. On an older Dice So Nice they keep the rounded die, as before. The copied meshes stay under Dice So Nice's AGPL-3.0 licence (assets/meshes/dice-so-nice/NOTICE.md).
+
 ## 2.0.11
 
 - **Every edge sharpness step shows on the table again.** Crisp, Soft, Round and Very round were all drawn with Dice So Nice's one rounded die. On a Dice So Nice that lets modules add a mesh (a change sent to Dice So Nice), Dicer makes a die for Crisp, Round and Very round, as Dicer 1 did. Until then they keep the rounded die.

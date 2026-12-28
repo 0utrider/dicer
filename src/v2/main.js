@@ -83,7 +83,7 @@ export function onDiceSoNiceReady(dice3d) {
     console.error('dicer: cannot register the number inks', err);
   }
   try {
-    if (registerEdgeMeshes(dice3d, DiceSystem).length) forgetLooks();
+    if (registerEdgeMeshes(dice3d, DiceSystem).keys.length) forgetLooks();
   } catch (err) {
     console.error('dicer: cannot register the rounded edges', err);
   }
