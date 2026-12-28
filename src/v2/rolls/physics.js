@@ -4,6 +4,7 @@ const DICE_SETTING = 'diceConfiguration';
 export const PHYSICS = 'dicerPhysics';
 export const FAIR = Object.freeze([4, 6, 8, 10, 12, 20, 100]);
 export const CLEAR_MS = 1500;
+export const handDice = new WeakSet();
 
 export const throwable = (term) =>
   /^d\d+$/.test(String(term?.denomination ?? '')) &&
@@ -107,6 +108,7 @@ export async function throwByHand(need, { game = globalThis.game, wait = setTime
     if (meshes.length) clear();
     return null;
   }
+  for (const mesh of meshes) handDice.add(mesh);
   select(dice3d, meshes);
   let dialog = null;
   const got = await new Promise((resolve) => {

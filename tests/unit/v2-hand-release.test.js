@@ -5,6 +5,7 @@ import {
   releaseThrows,
   shakeHeld,
 } from '../../src/v2/hand/release.js';
+import { handDice } from '../../src/v2/rolls/physics.js';
 
 const guest = (id, user = 'me') => ({
   id,
@@ -42,6 +43,13 @@ describe('hand dice throw when let go, as in Dicer 1', () => {
     expect(heldGuests(undefined, 'me')).toEqual([]);
   });
 
+  it('also throws the dice Dicer put on the table for a physics roll', () => {
+    const table = own('t');
+    handDice.add(table);
+    expect(heldGuests(boxHolding([table, guest('a')]), 'me')).toHaveLength(2);
+    expect(heldGuests(boxHolding([table, own('b')]), 'me')).toEqual([]);
+  });
+
   it('switches held hand-roll dice to a throw, once', () => {
     const box = boxHolding([guest('a'), guest('b')]);
     expect(shakeHeld(box, 'me')).toBe(true);
@@ -64,7 +72,15 @@ describe('hand dice throw when let go, as in Dicer 1', () => {
   it('follows the world setting', () => {
     expect(releaseThrows(gameWith())).toBe(true);
     expect(releaseThrows(gameWith({ likeV1: false }))).toBe(false);
-    expect(releaseThrows({ settings: { get: () => { throw new Error('x'); } } })).toBe(true);
+    expect(
+      releaseThrows({
+        settings: {
+          get: () => {
+            throw new Error('x');
+          },
+        },
+      }),
+    ).toBe(true);
   });
 
   it('turns held hand-roll dice into a throw while they are dragged', () => {

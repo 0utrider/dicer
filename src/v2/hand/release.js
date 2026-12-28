@@ -1,8 +1,11 @@
+import { handDice } from '../rolls/physics.js';
+
 const MODULE = 'dicer';
 const SETTING = 'handDiceLikeV1';
 
 const isGuestOf = (mesh, userId) =>
-  mesh?.userData?.guest === true && mesh.userData.reservedForUserId === userId;
+  handDice.has(mesh) ||
+  (mesh?.userData?.guest === true && mesh.userData.reservedForUserId === userId);
 
 export function heldGuests(box, userId) {
   const held = box?.inputHandler?.mouse?.heldPersistentDice;
