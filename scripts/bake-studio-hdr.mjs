@@ -1,10 +1,14 @@
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { Matrix4, Vector3 } from 'three';
+import { Matrix4, Mesh, PlaneGeometry, Vector3 } from 'three';
 import { createStudioScene } from '../src/render/studio-env.js';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 export const OUT = 'assets/lighting/dicer-studio.hdr';
+export const SUN_OUT = 'assets/lighting/dicer-sun.hdr';
+export const SUN_TINT = [1, 0.88, 0.7];
+export const SUN_GAIN = 1.1;
+export const SUN = Object.freeze({ intensity: 24, color: [1, 0.94, 0.84], size: 1.2, at: [-7, 2.2, 3] });
 const SS = 3;
 
 export function studioPanels(scene = createStudioScene()) {
@@ -18,6 +22,7 @@ export function studioPanels(scene = createStudioScene()) {
     }
     const { width, height } = o.geometry.parameters;
     panels.push({
+      name: o.userData.panel,
       inv: new Matrix4().copy(o.matrixWorld).invert(),
       hw: width / 2,
       hh: height / 2,
@@ -25,6 +30,27 @@ export function studioPanels(scene = createStudioScene()) {
     });
   }
   return { panels, backdrop };
+}
+
+export function sunPanels(studio = studioPanels()) {
+  const tint = (rgb) => rgb.map((v, i) => v * SUN_TINT[i] * SUN_GAIN);
+  const sun = new Mesh(new PlaneGeometry(SUN.size, SUN.size));
+  sun.position.set(...SUN.at);
+  sun.lookAt(0, 0, 0);
+  sun.updateMatrixWorld(true);
+  return {
+    backdrop: tint(studio.backdrop),
+    panels: [
+      ...studio.panels.filter((p) => p.name !== 'key').map((p) => ({ ...p, rgb: tint(p.rgb) })),
+      {
+        name: 'sun',
+        inv: new Matrix4().copy(sun.matrixWorld).invert(),
+        hw: SUN.size / 2,
+        hh: SUN.size / 2,
+        rgb: SUN.color.map((v) => v * SUN.intensity),
+      },
+    ],
+  };
 }
 
 export function radiance(dir, { panels, backdrop }) {
@@ -141,10 +167,15 @@ export function encodeHdr(px, width, height) {
 function main() {
   const width = Number(process.argv[2]) || 1024;
   const height = width / 2;
-  const file = encodeHdr(bake(width, height), width, height);
   mkdirSync(`${root}assets/lighting`, { recursive: true });
-  writeFileSync(`${root}${OUT}`, file);
-  console.log(`wrote ${OUT}: ${width}x${height}, ${(file.length / 1024).toFixed(0)} KiB`);
+  for (const [out, panels] of [
+    [OUT, studioPanels()],
+    [SUN_OUT, sunPanels()],
+  ]) {
+    const file = encodeHdr(bake(width, height, panels), width, height);
+    writeFileSync(`${root}${out}`, file);
+    console.log(`wrote ${out}: ${width}x${height}, ${(file.length / 1024).toFixed(0)} KiB`);
+  }
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) main();

@@ -10,12 +10,17 @@ import {
   radiance,
   rgbe,
   studioPanels,
+  SUN,
+  SUN_OUT,
+  sunPanels,
 } from '../../scripts/bake-studio-hdr.mjs';
 import {
   defaultToStudio,
   registerLighting,
   STUDIO_ENVIRONMENT,
   STUDIO_FLAG,
+  SUN_ENVIRONMENT,
+  v1Lighting,
 } from '../../src/v2/lighting.js';
 
 const parse = (buf) =>
@@ -33,6 +38,42 @@ describe('v2 studio lighting (DsN 5.3)', () => {
       group: 'Dicer',
       src: 'modules/dicer/assets/lighting/dicer-studio.hdr',
     });
+  });
+
+  it('registers a sunlit environment beside it, named as Dicer 1`s Sunlight', () => {
+    const dice3d = { addEnvironment: vi.fn() };
+    registerLighting(dice3d);
+    expect(dice3d.addEnvironment).toHaveBeenCalledWith({
+      id: 'dicer.sun',
+      name: 'DICER.Settings.diceLighting.Choices.sun',
+      group: 'Dicer',
+      src: 'modules/dicer/assets/lighting/dicer-sun.hdr',
+    });
+    expect(SUN_ENVIRONMENT.src.endsWith(SUN_OUT)).toBe(true);
+  });
+
+  it('the sunlit file is the studio warmed, with a low bright sun in place of the key light', () => {
+    const { width, height, data } = parse(readFileSync(SUN_OUT));
+    expect([width, height]).toEqual([1024, 512]);
+    const at = (dir) => {
+      const d = dir.clone().normalize();
+      const u = Math.atan2(d.z, d.x) / (2 * Math.PI) + 0.5;
+      const v = Math.asin(d.y) / Math.PI + 0.5;
+      const k = (Math.floor((1 - v) * height) * width + Math.floor(u * width)) * 4;
+      return [data[k], data[k + 1], data[k + 2]];
+    };
+    const sun = at(new Vector3(...SUN.at));
+    expect(sun[0]).toBeGreaterThan(15);
+    expect(sun[2]).toBeLessThan(sun[0]);
+    const up = at(new Vector3(0, 1, 0));
+    expect(up[2]).toBeLessThan(up[0]);
+    const studio = studioPanels();
+    const warm = sunPanels(studio);
+    expect(warm.panels.map((p) => p.name)).not.toContain('key');
+    expect(warm.panels.map((p) => p.name)).toContain('sun');
+    expect(radiance(new Vector3(0, -1, 0), warm)[2]).toBeLessThan(
+      radiance(new Vector3(0, -1, 0), studio)[2],
+    );
   });
 
   it('registers the environment before anything else, synchronously, in diceSoNiceReady', async () => {
@@ -123,6 +164,17 @@ describe("Dicer's studio lighting as a player's first Ambiance", () => {
     expect(await defaultToStudio(kept)).toBe(false);
     expect(kept.flags['dice-so-nice'].settings.ambiance).toBe('foyer_1k');
     expect(kept.flags.dicer[STUDIO_FLAG]).toBe(true);
+  });
+
+  it('gives a player who had Dicer 1`s Sunlight the sunlit Ambiance instead', async () => {
+    const storage = new Map([['dicer.diceLighting', '"sun"']]);
+    const store = { getItem: (k) => storage.get(k) ?? null };
+    expect(v1Lighting(store)).toBe('sun');
+    expect(v1Lighting({ getItem: () => '{bad' })).toBeNull();
+    expect(v1Lighting(undefined)).toBeNull();
+    const fresh = player(null);
+    expect(await defaultToStudio(fresh, store)).toBe(true);
+    expect(fresh.flags['dice-so-nice'].settings).toEqual({ ambiance: 'dicer.sun' });
   });
 
   it('leaves an Ambiance the player picked', async () => {
