@@ -1,3 +1,4 @@
+import { edgeOf, meshOf } from './edges.js';
 import { cropImage, splitCrop } from '../../render/image-crop.js';
 import { BUILTIN_THEMES } from '../../themes/themes.js';
 import { GROUP } from '../sounds/register.js';
@@ -101,7 +102,7 @@ export function facePackOf(a) {
   if (!Object.keys(faces).length) return null;
   const own = a.numbers?.font;
   const font = Object.hasOwn(FONTS, own) || /^(file|css):/.test(own ?? '') ? own : 'serif';
-  return { faces, font, rounded: isRounded(a) };
+  return { faces, font, rounded: isRounded(a), ...(edgeOf(a) ? { edge: edgeOf(a) } : {}) };
 }
 
 function hash(text) {
@@ -144,7 +145,7 @@ export function registerFaceSystems(
       'default',
       GROUP,
     );
-    system.setMesh?.(pack.rounded ? 'rounded' : 'chamfered');
+    system.setMesh?.(meshOf(pack));
     dice3d.addSystem(system);
     for (const [type, labels] of Object.entries(pack.faces)) {
       const add = (ready) =>

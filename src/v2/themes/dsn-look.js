@@ -1,3 +1,4 @@
+import { edgeSystemId } from './edges.js';
 import { ALT_SHAPES } from '../../core/dice-shapes.js';
 import { shapeSystemFor } from './shapes.js';
 import { stripActive } from '../../look/appearance.js';
@@ -15,7 +16,6 @@ import {
   coinSystemId,
   iconPackOf,
   iconSystemId,
-  isRounded,
   pipPackOf,
   pipSystemId,
 } from './icons.js';
@@ -110,7 +110,7 @@ export function dsnLook(a) {
   const fontScale = fontScaleOf(a.numbers.size);
   return {
     colorset: 'custom',
-    system: isRounded(a) ? 'rounded' : 'standard',
+    system: edgeSystemId(a),
     texture: 'none',
     font: fontFamilyOf(a.numbers.font),
     fontScale,

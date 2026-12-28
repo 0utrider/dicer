@@ -49,6 +49,7 @@ import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
 import { registerDuality } from './themes/duality.js';
 import { registerFaceSystems } from './themes/faces.js';
 import { registerIconSystems } from './themes/icons.js';
+import { registerEdgeMeshes } from './themes/edges.js';
 import { registerShapeSystems } from './themes/shapes.js';
 import { registerGhosts, registerGhostSetting } from './themes/ghosts.js';
 import { registerSheetButton, registerSheetButtonSetting } from './themes/sheet.js';
@@ -80,6 +81,11 @@ export function onDiceSoNiceReady(dice3d) {
     registerInks(dice3d, DiceLabelInk);
   } catch (err) {
     console.error('dicer: cannot register the number inks', err);
+  }
+  try {
+    if (registerEdgeMeshes(dice3d, DiceSystem).length) forgetLooks();
+  } catch (err) {
+    console.error('dicer: cannot register the rounded edges', err);
   }
   try {
     registerIconSystems(dice3d, DiceSystem);

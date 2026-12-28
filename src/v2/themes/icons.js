@@ -1,3 +1,4 @@
+import { edgeOf, edgeSuffix, meshOf } from './edges.js';
 import { ICON_IDS } from '../../look/appearance.js';
 import { COIN_CHARS, COIN_PAIRS, PIP_CHARS } from '../../render/extras/glyphs.js';
 import { GROUP } from '../sounds/register.js';
@@ -15,6 +16,7 @@ export function iconsOf(a) {
 }
 
 export const isRounded = (a) => (a?.edges?.radius ?? 0) > 0;
+const edgesOf = (a) => (edgeOf(a) ? { rounded: isRounded(a), edge: edgeOf(a) } : { rounded: isRounded(a) });
 
 const packFont = (a) => {
   const own = a?.numbers?.font;
@@ -24,33 +26,32 @@ const packFont = (a) => {
 export function iconPackOf(a) {
   const icons = iconsOf(a);
   if (!icons) return null;
-  return { ...icons, font: packFont(a), rounded: isRounded(a) };
+  return { ...icons, font: packFont(a), ...edgesOf(a) };
 }
 
 export function pipPackOf(a) {
-  return a?.numbers?.pips === true ? { font: packFont(a), rounded: isRounded(a) } : null;
+  return a?.numbers?.pips === true ? { font: packFont(a), ...edgesOf(a) } : null;
 }
 
 export function coinPackOf(a) {
   const coin = a?.numbers?.coin;
   return Object.hasOwn(COIN_PAIRS, coin ?? '')
-    ? { coin, font: packFont(a), rounded: isRounded(a) }
+    ? { coin, font: packFont(a), ...edgesOf(a) }
     : null;
 }
 
 const fontSlug = (font) =>
   Object.hasOwn(FONTS, font) ? font : fontFamilyOf(font).replace(/[^A-Za-z0-9]+/g, '-');
 
-export const iconSystemId = ({ crit, fumble, font = 'serif', rounded = true }) =>
-  `dicer-icons-${crit ?? 'none'}-${fumble ?? 'none'}-${fontSlug(font)}${rounded ? '' : '-sharp'}`;
+export const iconSystemId = ({ crit, fumble, font = 'serif', rounded = true, edge = null }) =>
+  `dicer-icons-${crit ?? 'none'}-${fumble ?? 'none'}-${fontSlug(font)}${edgeSuffix({ rounded, edge })}`;
 
 export const iconPackFont = ({ font = 'serif' }) => `${fontFamilyOf(font)}, ${ICON_FONT}`;
 
-const sharp = (rounded) => (rounded ? '' : '-sharp');
-export const pipSystemId = ({ font = 'serif', rounded = true }) =>
-  `dicer-pips-${fontSlug(font)}${sharp(rounded)}`;
-export const coinSystemId = ({ coin, font = 'serif', rounded = true }) =>
-  `dicer-coin-${coin}-${fontSlug(font)}${sharp(rounded)}`;
+export const pipSystemId = ({ font = 'serif', rounded = true, edge = null }) =>
+  `dicer-pips-${fontSlug(font)}${edgeSuffix({ rounded, edge })}`;
+export const coinSystemId = ({ coin, font = 'serif', rounded = true, edge = null }) =>
+  `dicer-coin-${coin}-${fontSlug(font)}${edgeSuffix({ rounded, edge })}`;
 export const PIP_FONT_SCALE = 2;
 export const COIN_FONT_SCALE = 1.8;
 export const pipLabels = () => [...PIP_CHARS];
@@ -112,7 +113,7 @@ export function registerIconSystems(
       .join(', ');
     const name = `${localize('DICER.V2.Icons')}: ${names} (${fontName(pack, localize)})`;
     const system = new DiceSystem(id, name, 'default', GROUP);
-    system.setMesh?.(pack.rounded ? 'rounded' : 'chamfered');
+    system.setMesh?.(meshOf(pack));
     dice3d.addSystem(system);
     dice3d.addDicePreset({
       type: 'd20',
@@ -131,7 +132,7 @@ export function registerIconSystems(
       ? localize('DICER.Appearance.Numbers.Pips')
       : localize(`DICER.Appearance.Coin.${pack.coin}`);
     const system = new DiceSystem(id, `${kind} (${fontName(pack, localize)})`, 'default', GROUP);
-    system.setMesh?.(pack.rounded ? 'rounded' : 'chamfered');
+    system.setMesh?.(meshOf(pack));
     dice3d.addSystem(system);
     dice3d.addDicePreset({
       type: pips ? 'd6' : 'd2',

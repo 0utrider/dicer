@@ -1622,6 +1622,7 @@
       "ModeSwitchHint": "A button in the chat dice bar (or beside the chat's message modes when the bar is hidden) that each player clicks to step through how their rolls are made: rolled for you, typed in from their real dice (Foundry's manual entry, needs the Make Manual Rolls permission), or thrown by hand (Dice So Nice's interactive throws, when the GM allows them).",
       "NeedsDsn": "Dicer needs Dice So Nice: enable it in Manage Modules.",
       "CritScenes": "Dicer crit scenes",
+    "Edges": "Dicer edges",
       "EditorPreviewHint": "A picture of this die in your look. Throw to see the dice roll on the table.",
       "RollFiltersHint": "Choose which rolls you see as 3D dice: initiative, table rolls, rolls during combat, damage, other players' rolls, secret rolls and big rolls. Also which rolls you throw by hand. The GM sets the world default.",
       "Surface": {

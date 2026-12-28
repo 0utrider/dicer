@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Every edge sharpness step shows on the table again.** Crisp, Soft, Round and Very round were all drawn with Dice So Nice's one rounded die. On a Dice So Nice that lets modules add a mesh (a change sent to Dice So Nice), Dicer makes a die for Crisp, Round and Very round, as Dicer 1 did. Until then they keep the rounded die.
 - **Update in the theme editor puts the theme on your dice.** Editing a theme from Dicer's theme browser and pressing Update now also makes it your dice's look, so a change such as sharp edges shows on the table even when your dice had drifted to a look of their own. Saving a copy as a new theme leaves your dice as they are.
 
 ## 2.0.10
