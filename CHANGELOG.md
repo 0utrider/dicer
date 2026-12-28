@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.7
 
 - **Natural 20s and 1s have their sound again**, as in Dicer 1: a fanfare with the celebration and a fizzle with the fumble. They follow the "Theme and effect sounds" setting, and a theme with its own natural-20 or natural-1 rule plays its own sound instead.
 
