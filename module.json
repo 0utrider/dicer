@@ -2,7 +2,7 @@
   "id": "dicer",
   "title": "Dicer",
   "description": "Looks, effects, sounds and pets for Dice So Nice. Pick from 39 dice themes, watch damage dice trail fire, frost and lightning, and get a little pet that cheers you on. Requires Dice So Nice 7.0 or later.",
-  "version": "2.0.10",
+  "version": "2.0.11",
   "socket": true,
   "compatibility": {
     "minimum": "14",

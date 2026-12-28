@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.11
 
 - **Every edge sharpness step shows on the table again.** Crisp, Soft, Round and Very round were all drawn with Dice So Nice's one rounded die. On a Dice So Nice that lets modules add a mesh (a change sent to Dice So Nice), Dicer makes a die for Crisp, Round and Very round, as Dicer 1 did. Until then they keep the rounded die.
 - **Damage dice look closer to Dicer 1.** Physical dice are polished light steel with darker framed edges instead of dark grimy metal; vitality numbers are gold again; precision is red marble with dark patches instead of near black; electricity is a lighter, see-through violet.
