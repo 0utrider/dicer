@@ -3,7 +3,9 @@ import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { dsnAppearance } from '../../src/v2/themes/dsn-look.js';
 import {
   assignDie,
+  canThrowByHand,
   lookTints,
+  postHandThrow,
   registerChatTray,
   registerChatTraySetting,
   v2TrayServices,
@@ -73,8 +75,10 @@ describe('v2 chat dice bar', () => {
 
   it('docks under the chat on each chat render, with its setting registered by Dicer 1`s name', () => {
     const on = vi.fn();
-    registerChatTray({ use() {}, clear() {} }, { on });
+    const once = vi.fn();
+    registerChatTray({ use() {}, clear() {} }, { on, once });
     expect(on.mock.calls.map(([name]) => name)).toEqual(['renderChatInput', 'renderChatLog']);
+    expect(once).toHaveBeenCalledWith('ready', expect.any(Function));
     const register = vi.fn();
     registerChatTraySetting({ register });
     expect(register).toHaveBeenCalledWith(
@@ -82,5 +86,59 @@ describe('v2 chat dice bar', () => {
       'chatTray',
       expect.objectContaining({ scope: 'user', type: Boolean, default: true }),
     );
+  });
+});
+
+describe('v2 chat dice bar throws by hand', () => {
+  function world({ dsn = {}, own = {}, allowed = 'all', box = true, role = 1 } = {}) {
+    const values = {
+      'dice-so-nice.interactiveThrows': '1',
+      'dice-so-nice.allowInteractivity': true,
+      'dice-so-nice.persistentDice': true,
+      'dice-so-nice.immediatelyDisplayChatMessages': false,
+      'dicer.handRollsAllowed': allowed,
+      ...dsn,
+    };
+    return {
+      modules: new Map([['dice-so-nice', { active: true }]]),
+      settings: { get: (m, k) => values[`${m}.${k}`] },
+      user: { id: 'me', role, getFlag: () => own },
+      dice3d: box ? { box: {} } : null,
+    };
+  }
+
+  it('lets the dice be dragged onto the table where Dice So Nice`s interactive throws work', () => {
+    expect(canThrowByHand({ game: world() })).toBe(true);
+    expect(
+      canThrowByHand({ game: world({ dsn: { 'dice-so-nice.interactiveThrows': '0' } }) }),
+    ).toBe(false);
+    expect(canThrowByHand({ game: world({ own: { visibility: 'none' } }) })).toBe(false);
+    expect(canThrowByHand({ game: world({ box: false }) })).toBe(false);
+    expect(canThrowByHand({ game: world({ allowed: 'trusted' }) })).toBe(false);
+    expect(canThrowByHand({ game: world({ allowed: 'trusted', role: 2 }) })).toBe(true);
+  });
+
+  it('posts the dropped dice with Dice So Nice`s hand-throw request, so its throw takes over', async () => {
+    const toMessage = vi.fn(async () => ({ id: 'm1' }));
+    const Roll = vi.fn(function Roll(formula) {
+      this.formula = formula;
+      this.toMessage = toMessage;
+    });
+    const msg = await postHandThrow({ counts: { d6: 2 }, modifier: 1, mode: 'gm' }, { Roll });
+    expect(Roll).toHaveBeenCalledWith('2d6 + 1');
+    expect(toMessage).toHaveBeenCalledWith(
+      { flags: { 'dice-so-nice': { interactive: true } } },
+      { messageMode: 'gm' },
+    );
+    expect(msg).toEqual({ id: 'm1' });
+    await postHandThrow({ counts: { d20: 1 }, formula: '2d20kh' }, { Roll });
+    expect(Roll).toHaveBeenLastCalledWith('2d20kh');
+    expect(await postHandThrow({ counts: {} }, { Roll })).toBeNull();
+  });
+
+  it('hands the throw to the bar`s drag', async () => {
+    const services = v2TrayServices({}, { canThrow: () => true });
+    expect(services.canThrow()).toBe(true);
+    expect(typeof services.throwTray).toBe('function');
   });
 });

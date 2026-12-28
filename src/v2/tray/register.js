@@ -1,10 +1,14 @@
 import { chosenRef } from '../../compat/user-looks.js';
+import { formulaFromCounts } from '../../hand/chunk/tray-dice.js';
 import { dock, setTrayServices, tintOf } from '../../ui/chat-tray.js';
+import { askTrayPick } from '../../ui/tray-pick.js';
+import { handAllowed } from '../rolls/hand.js';
 import { applyAppearance, DSN } from '../themes/apply.js';
 import { openThemeBrowser } from '../themes/browser.js';
 import { dsnAppearance } from '../themes/dsn-look.js';
 import { themeById } from '../themes/library.js';
 import { themePicture } from '../themes/pictures.js';
+import { handAvailable } from './modes.js';
 
 const MODULE = 'dicer';
 const TINT_DICE = Object.freeze(['d2', 'd4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100', 'dF']);
@@ -37,9 +41,39 @@ export async function assignDie(user, type, theme, socket = globalThis.game?.soc
   if (Object.keys(refs).length) await user.setFlag(MODULE, 'appearance', refs);
 }
 
-export function v2TrayServices(choice, { getUser = () => globalThis.game?.user } = {}) {
+const allowedSetting = (game) => {
+  try {
+    return game.settings.get(MODULE, 'handRollsAllowed');
+  } catch {
+    return 'all';
+  }
+};
+
+export function canThrowByHand({ game = globalThis.game } = {}) {
+  return (
+    !!game?.dice3d?.box && handAvailable({ game }) && handAllowed(game.user, allowedSetting(game))
+  );
+}
+
+export async function postHandThrow(
+  { counts = {}, modifier = 0, mode, formula } = {},
+  { Roll = globalThis.foundry?.dice?.Roll?.defaultImplementation } = {},
+) {
+  const rolled = formula || formulaFromCounts(counts, modifier);
+  if (!rolled || !Roll) return null;
+  return new Roll(rolled).toMessage(
+    { flags: { [DSN]: { interactive: true } } },
+    mode ? { messageMode: mode } : {},
+  );
+}
+
+export function v2TrayServices(
+  choice,
+  { getUser = () => globalThis.game?.user, canThrow = () => canThrowByHand() } = {},
+) {
   return {
-    canThrow: () => false,
+    canThrow,
+    throwTray: (picked) => postHandThrow(picked),
     tints: () => lookTints(getUser()),
     async assign(target, id) {
       const theme = id ? themeById(id, getUser()) : null;
@@ -67,4 +101,5 @@ export function registerChatTray(choice, hooks = globalThis.Hooks) {
   setTrayServices(v2TrayServices(choice));
   for (const name of ['renderChatInput', 'renderChatLog'])
     hooks.on(name, (_app, el) => void dock(el));
+  hooks.once('ready', () => void askTrayPick());
 }
