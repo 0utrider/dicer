@@ -93,3 +93,31 @@ describe('tucking the Dice So Nice table tray away', () => {
     expect(pull.element.hidden).toBe(true);
   });
 });
+
+describe('moving the pull tab', () => {
+  it('keeps the tab on screen', async () => {
+    const { clampPlace } = await import('../../src/v2/tray/tuck.js');
+    expect(clampPlace(-50, -10, 1000, 800)).toEqual({ left: 30, top: 20 });
+    expect(clampPlace(2000, 2000, 1000, 800)).toEqual({ left: 970, top: 800 });
+    expect(clampPlace(400, 300, 1000, 800)).toEqual({ left: 400, top: 300 });
+  });
+
+  it('goes where the player put it, and back under the tray on a right-click', async () => {
+    const game = fakeGame({ win: { state: 'open' }, own: { trayShow: 'rolling' } });
+    game.values.set('pullTabPlace', { x: 0.02, y: 0.5 });
+    const tray = document.createElement('div');
+    tray.id = TRAY_ID;
+    tray.className = AWAY;
+    document.body.append(tray);
+    const pull = createPullTab({ game, doc: document });
+    expect(pull.paint()).toBe(true);
+    const view = document.defaultView;
+    expect(pull.element.style.left).toBe(`${Math.max(30, 0.02 * view.innerWidth)}px`);
+    expect(pull.element.style.top).toBe(`${0.5 * view.innerHeight}px`);
+    expect(pull.element.classList.contains('dicer-floating')).toBe(true);
+    pull.element.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true }));
+    await vi.waitFor(() => expect(game.values.get('pullTabPlace')).toBeNull());
+    await vi.waitFor(() => expect(pull.element.style.top).toBe(`${view.innerHeight}px`));
+    expect(pull.element.classList.contains('dicer-floating')).toBe(false);
+  });
+});

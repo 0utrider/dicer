@@ -4102,3 +4102,17 @@ body.theme-light
   background: color-mix(in srgb, var(--dicer-accent) 18%, transparent);
   color: var(--color-text-emphatic);
 }
+
+.dicer-tray-pull {
+  cursor: grab;
+  touch-action: none;
+}
+.dicer-tray-pull.dicer-floating {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+  border-radius: 9px;
+}
+.dicer-tray-pull.dicer-dragging {
+  cursor: grabbing;
+  opacity: 1;
+  transition: none;
+}

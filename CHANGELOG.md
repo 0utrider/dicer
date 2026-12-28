@@ -23,7 +23,7 @@
 - **A plain zero in Dicer's sans font.** It is now Inter Black, so 20 no longer reads as 28.
 - **A theme whose interior cannot be seen gets a warning.** Only resin bodies draw an interior; a theme that sets one on another body now says so in the console.
 - **Players wearing a Dicer theme get its new look once,** so the changes above reach dice chosen in 2.0.0.
-- **Tuck the dice tray away again, as in Dicer 1.** Dice So Nice's tray has a tuck button in its header: the tray then slides in only while dice roll. While it is away, a pull tab at the bottom of the screen brings it back. This changes only your own tray. With Dice So Nice's persistent dice on, its dice canvas never hides, so a tucked tray stays in view.
+- **Tuck the dice tray away again, as in Dicer 1.** Dice So Nice's tray has a tuck button in its header: the tray then slides in only while dice roll. While it is away, a pull tab brings it back. It sits at the bottom of the screen under the tray; drag it anywhere, such as the left side, and it stays there. Right-click puts it back under the tray. This changes only your own tray. With Dice So Nice's persistent dice on, its dice canvas never hides, so a tucked tray stays in view.
 - **Fixed: jelly d2s looked pale.** The coin is much thinner than the other dice, so its colour is made deeper to match them, and jelly lost that. A jelly d2 now has the same colour as the rest of its set.
 - **Fixed: the theme editor's Throw could glow.** The dice it threw took the number ink of your own Dice So Nice look, such as glow ink, wherever the edited look didn't name one. They now show only the edited look.
 
