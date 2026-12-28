@@ -44,7 +44,7 @@ import { createVoices, registerVoiceSettings } from './sounds/voices.js';
 import { registerActorThemes } from './themes/actors.js';
 import { openThemeBrowser, refreshThemeBrowser, registerThemeBrowser } from './themes/browser.js';
 import { chosenId, createChoice, registerChoice, registerThemeSettings } from './themes/choice.js';
-import { dsnAppearance, forgetLooks } from './themes/dsn-look.js';
+import { dsnAppearance, forgetLooks, useFontOffset } from './themes/dsn-look.js';
 import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
 import { registerDuality } from './themes/duality.js';
 import { registerFaceSystems } from './themes/faces.js';
@@ -82,6 +82,7 @@ export function onDiceSoNiceReady(dice3d) {
   } catch (err) {
     console.error('dicer: cannot register the number inks', err);
   }
+  if (useFontOffset(typeof dice3d.addDiceMesh === 'function')) forgetLooks();
   try {
     if (registerEdgeMeshes(dice3d, DiceSystem).keys.length) forgetLooks();
   } catch (err) {

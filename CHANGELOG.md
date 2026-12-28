@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+- **Vertical position of the numbers works in Dicer 2.** A theme's Vertical position for numbers now moves them on the dice with Dice So Nice 7.1 and later (its font offset).
+
 - **Crisp, Round and Very round edges on Dice So Nice 7.1.** Dice So Nice 7.1 lets modules add their own dice meshes. Dicer ships a copy of Dice So Nice's rounded dice and re-rounds it for each step, so the three steps draw their own dice with the edge color and the blending of the faces following the new edges. On an older Dice So Nice they keep the rounded die, as before. The copied meshes stay under Dice So Nice's AGPL-3.0 licence (assets/meshes/dice-so-nice/NOTICE.md).
 
 ## 2.0.11

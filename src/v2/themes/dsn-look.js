@@ -22,6 +22,23 @@ import {
 
 const pct = (v) => Math.round(v * 100);
 
+export const DIGIT_INK = 0.62;
+export const INK_PER_EM = 0.72;
+
+let offsets = false;
+export const useFontOffset = (on) => {
+  const changed = offsets !== !!on;
+  offsets = !!on;
+  return changed;
+};
+
+export function fontOffsetOf(numbers) {
+  const y = numbers?.offsetY;
+  if (!offsets || typeof y !== 'number' || !Number.isFinite(y) || y === 0) return 0;
+  const size = typeof numbers.size === 'number' && numbers.size > 0 ? numbers.size : 1;
+  return Math.round(((-y * INK_PER_EM) / (DIGIT_INK * size)) * 1000) / 1000 || 0;
+}
+
 export const FONT_SCALE = Object.freeze({
   d2: 1,
   d4: 1,
@@ -108,12 +125,14 @@ export function dsnLook(a) {
     !hollow && lined ? outlineWidthOf(a.numbers.outlineWidth) + bold : bold > 0 ? bold : 1;
   const ink = labelInkOf(a.numbers.fill);
   const fontScale = fontScaleOf(a.numbers.size);
+  const fontOffset = fontOffsetOf(a.numbers);
   return {
     colorset: 'custom',
     system: edgeSystemId(a),
     texture: 'none',
     font: fontFamilyOf(a.numbers.font),
     fontScale,
+    ...(fontOffset ? { fontOffset } : {}),
     diceColor: a.body.color,
     edgeColor: a.body.color,
     labelColor: hollow ? a.body.color : readable.fill,
@@ -149,6 +168,7 @@ export const UNSET = Object.freeze({
   labelRelief: true,
   outlineWidth: 1,
   labelInk: 'auto',
+  fontOffset: 0,
 });
 
 /** A look with every field set, for the places where DsN merges it over another look. */
