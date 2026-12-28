@@ -12,7 +12,7 @@ import { dressRoll } from '../../src/v2/themes/actors.js';
 import { browserContext } from '../../src/v2/themes/browser.js';
 import { createChoice, registerChoice } from '../../src/v2/themes/choice.js';
 import { acceptThemeIds, createDamageThemes, DAMAGE_THEMES } from '../../src/v2/themes/damage.js';
-import { dsnAppearance, forgetLooks } from '../../src/v2/themes/dsn-look.js';
+import { dsnAppearance, forgetLooks, LOOK_VERSION } from '../../src/v2/themes/dsn-look.js';
 import { loadThemeFonts } from '../../src/v2/themes/fonts.js';
 import { themeById } from '../../src/v2/themes/library.js';
 import { carryThemes } from '../../src/v2/themes/migrate.js';
@@ -272,7 +272,7 @@ describe('v2 theme API: the player`s dice', () => {
     old.global.outlineColor = '#123456';
     await w.user.setFlag(DSN, 'appearance', old);
     w.choice.start();
-    await until(() => expect(w.user.getFlag('dicer', 'lookVersion')).toBe(2));
+    await until(() => expect(w.user.getFlag('dicer', 'lookVersion')).toBe(LOOK_VERSION));
     expect(dsn()).toEqual(look(`${MOD}.a`));
     await w.user.setFlag(DSN, 'appearance', old);
     w.choice.start();
@@ -367,7 +367,7 @@ describe('v2 theme API: the player`s dice', () => {
     await until(() => expect(dsn()).toEqual(look(`${MOD}.a`)));
     const later = { faces: 20, denomination: 'd20', options: {} };
     dressRoll(null, { roll: { dice: [later] }, user }, { dice3d });
-    expect(later.options.appearance).toBeUndefined();
+    expect(later.options.appearance).toEqual({ dieFontScale: 76 });
   });
 });
 
@@ -399,7 +399,7 @@ describe('v2 theme API: actors and rolls', () => {
     expect(await api.setActorTheme(actor, `${MOD}.a`)).toBe(false);
   });
 
-  it('dresses a character without a choice as a module says, basic dice only', () => {
+  it('dresses a character without a choice as a module says; role dice get only its number size', () => {
     const { api } = setup();
     api.registerTheme(theme('a', '#aa0000'), { moduleId: MOD });
     expect(api.registerDefaultProvider(MOD, (x) => (x.id === 'a1' ? `${MOD}.a` : null))).toBe(true);
@@ -412,7 +412,7 @@ describe('v2 theme API: actors and rolls', () => {
     );
     expect(basic).toMatchObject({ background: '#aa0000', labelInk: 'auto' });
     expect(basic.diceColor).toBeUndefined();
-    expect(fire).toBeUndefined();
+    expect(Object.keys(fire)).toEqual(['dieFontScale']);
     expect(set).toBe(own);
     expect(roll([die()], flagDoc('a2'))).toEqual([undefined]);
   });

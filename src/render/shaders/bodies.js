@@ -132,7 +132,7 @@ float dcBorderDH( float e ) {
 `;
 
 /** Brushed metal grooves: a 1D value noise along face U (no texture, no fbm). */
-const BRUSH_PARS = /* glsl */ `
+export const BRUSH_PARS = /* glsl */ `
 float dcLineHash( float n ) { return fract( sin( n * 12.9898 ) * 43758.5453 ); }
 float dcLines( float x ) {
 	float i = floor( x );

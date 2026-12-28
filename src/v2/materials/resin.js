@@ -27,6 +27,15 @@ import {
   DETAIL_METALNESS,
   DETAIL_ROUGHNESS,
 } from './details.js';
+import {
+  addBodyImageSettings,
+  addBodyImageUniforms,
+  applyBodyImageSettings,
+  BODY_IMAGE_COLOR,
+  BODY_IMAGE_LIGHTING,
+  BODY_IMAGE_PARS,
+  bodyImageDefines,
+} from './body-image.js';
 import { addHookSetting, markHook, runHook } from './hooks.js';
 import { diceSoundSetId, GROUP } from '../sounds/register.js';
 import {
@@ -74,11 +83,34 @@ export const INSIDE_SHAPES = Object.freeze([
 const INCLUSIONS = ['flower', 'moss', 'butterfly'];
 const EXTRAS = ['none', ...EXTRA_KINDS];
 
+export const INSIDE_SWITCHES = Object.freeze(['interiors', 'insideMotion']);
+
+function switchOn(key, settings = globalThis.game?.settings) {
+  try {
+    return settings?.get('dicer', key) !== false;
+  } catch {
+    return true;
+  }
+}
+
 export const flags = () => ({
-  interiors: true,
+  interiors: switchOn('interiors'),
   interiorSteps: tierConfig().interiorSteps,
-  insideMotion: true,
+  insideMotion: switchOn('insideMotion'),
 });
+
+export function registerInsideSettings(settings = globalThis.game.settings) {
+  for (const key of INSIDE_SWITCHES)
+    settings.register('dicer', key, {
+      name: `DICER.Settings.${key}.Name`,
+      hint: `DICER.Settings.${key}.Hint`,
+      scope: 'client',
+      config: true,
+      type: Boolean,
+      default: true,
+      requiresReload: true,
+    });
+}
 
 const KEY_LIGHT_DIR = [-6, 4, 2].map((v) => v / Math.hypot(-6, 4, 2));
 
@@ -209,8 +241,9 @@ export function resinGlsl(a, diceType = 'd20') {
   let pars = '';
   let lighting = RESIN_REFRACTION;
   let live = false;
-  if (a.interior.type !== 'none') {
-    const p = insidePatch(a, flags());
+  const on = flags();
+  if (a.interior.type !== 'none' && on.interiors) {
+    const p = insidePatch(a, on);
     const interior = p.interior ?? interiorChunk(a.interior.type, a.interior.shape);
     defines.push(
       '#define DICER_INTERIOR',
@@ -228,12 +261,12 @@ export function resinGlsl(a, diceType = 'd20') {
       uShapeRot: { value: new Matrix3().fromArray(coin ? SHAPE_ROT.coin : SHAPE_ROT.die) },
       ...p.uniforms,
     });
-    live = insideMotion.wants(a, flags());
+    live = insideMotion.wants(a, on);
   }
   return { defines, pars, roughness: '', lighting: bodyFromTexel(lighting), uniforms, live };
 }
 
-export function patchResinShader(shader, glsl) {
+export function patchResinShader(shader, glsl, settings = {}) {
   shader.uniforms.uDcSteps = interiorSteps;
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS + VERTEX_CAM_PARS),
@@ -246,6 +279,7 @@ export function patchResinShader(shader, glsl) {
     'common',
     [
       glsl.defines.join('\n'),
+      ...bodyImageDefines(settings).map((d) => `#define ${d}`),
       FRAGMENT_PARS,
       '#define dcRim 0.0',
       '#define dcEnvLight environmentLight', // DsN declares it in every die's fragment shader
@@ -254,14 +288,15 @@ export function patchResinShader(shader, glsl) {
       RESIN_UNIFORMS,
       RESIN_PARS,
       glsl.pars,
+      BODY_IMAGE_PARS,
     ].join('\n'),
   );
-  f = after(f, 'color_fragment', `${LABEL_MASK}\n${DETAIL_COLOR}`);
+  f = after(f, 'color_fragment', `${LABEL_MASK}\n${BODY_IMAGE_COLOR}\n${DETAIL_COLOR}`);
   f = after(f, 'emissivemap_fragment', `${DETAIL_EMISSIVE}\n${FX_EMISSIVE}`);
   f = after(f, 'roughnessmap_fragment', `${glsl.roughness ?? ''}\n${DETAIL_ROUGHNESS}`);
   f = after(f, 'metalnessmap_fragment', DETAIL_METALNESS);
   f = after(f, 'lights_physical_fragment', `${DETAIL_COAT}\n${glsl.coat ?? ''}`);
-  f = after(f, 'transmission_fragment', `${glsl.lighting}\n${STRIP_LIT}`);
+  f = after(f, 'transmission_fragment', `${glsl.lighting}\n${BODY_IMAGE_LIGHTING}\n${STRIP_LIT}`);
   f = f.replace(
     '#include <transmission_fragment>',
     '\tvec3 dcEdgeLit = totalDiffuse;\n#include <transmission_fragment>',
@@ -318,6 +353,7 @@ export function createResinMaterial(DiceMaterial, type) {
   material.addUniform('uDcLocalScale', LOCAL_SCALE);
   addFxUniforms(material);
   addDetailUniforms(material);
+  addBodyImageUniforms(material);
   if (!jelly) {
     const d = RESIN_DEFAULTS;
     material.addSettingSeparator({ name: L('Section.inside') });
@@ -423,15 +459,18 @@ export function createResinMaterial(DiceMaterial, type) {
   });
 
   addDetailSettings(material, L, V);
+  addBodyImageSettings(material, L);
   addHookSetting(material, V);
 
   material.registerProcessMaterialCallback((diceType, mat, appearance) => {
     applyResinSettings(type, mat, diceType, appearance?.materialSettings ?? {});
     applyDetailSettings(mat, appearance?.materialSettings ?? {});
+    applyBodyImageSettings(mat, appearance?.materialSettings ?? {}, diceType);
     markHook(mat, appearance);
   });
   material.registerBeforeShaderCompileCallback((shader, mat, diceType, appearance) => {
-    patchResinShader(shader, resinGlsl(lookOf(type, appearance?.materialSettings ?? {}), diceType));
+    const settings = appearance?.materialSettings ?? {};
+    patchResinShader(shader, resinGlsl(lookOf(type, settings), diceType), settings);
     runHook(shader, mat, diceType, appearance);
   });
   return material;
@@ -481,6 +520,7 @@ export function onDiceCollide({ dice }, now = performance.now()) {
 }
 
 export function registerInsideMotion(hooks = globalThis.Hooks) {
+  hooks.once?.('init', () => registerInsideSettings());
   hooks.on('diceSoNiceDiceFrame', (e) => void onDiceFrame(e));
   hooks.on('diceSoNiceDiceResult', (e) => void onDiceResult(e));
   hooks.on('diceSoNiceDiceCollide', (e) => void onDiceCollide(e));

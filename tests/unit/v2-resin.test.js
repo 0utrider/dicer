@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { describe, expect, it, vi } from 'vitest';
 import { DiceMaterial } from '../../tests/helpers/dsn-api.js';
 import { RESIN_REFRACTION } from '../../src/render/shaders/bodies.js';
+import { IMAGE_DEFAULTS } from '../../src/v2/materials/body-image.js';
 import { DETAIL_DEFAULTS, detailUniforms } from '../../src/v2/materials/details.js';
 import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { materialSettingsOf } from '../../src/v2/themes/dsn-look.js';
@@ -84,6 +85,7 @@ describe('v2 resin, insides and jelly (DsN 5.1, 5.4)', () => {
       'extraDensity',
       'roughness',
       ...Object.keys(DETAIL_DEFAULTS),
+      ...Object.keys(IMAGE_DEFAULTS),
       'addon',
     ]);
     expect(resin.settings.filter((s) => s.type === 'separator').map((s) => s.name)).toEqual([
@@ -93,6 +95,7 @@ describe('v2 resin, insides and jelly (DsN 5.1, 5.4)', () => {
       'DICER.Appearance.Section.numbers',
       'DICER.Appearance.Section.glow',
       'DICER.Appearance.Edges.Strip',
+      'DICER.Appearance.BodyImage.Title',
     ]);
     expect(resin.settings.filter((s) => s.type === 'html').length).toBe(3);
     expect(Object.keys(resin.settings.find((s) => s.id === 'inside').options)).toEqual([
@@ -103,6 +106,7 @@ describe('v2 resin, insides and jelly (DsN 5.1, 5.4)', () => {
       'color2',
       'roughness',
       ...Object.keys(DETAIL_DEFAULTS),
+      ...Object.keys(IMAGE_DEFAULTS),
       'addon',
     ]);
   });
@@ -128,7 +132,7 @@ describe('v2 resin, insides and jelly (DsN 5.1, 5.4)', () => {
       expect(names.has(name)).toBe(true);
     const details = Object.keys(detailUniforms()).filter((n) => names.has(n)).length;
     expect(details).toBe(Object.keys(detailUniforms()).length);
-    expect(Object.keys(insideUniforms()).length).toBe(names.size - 4 - details);
+    expect(Object.keys(insideUniforms()).length).toBe(names.size - 8 - details);
   });
 
   it('splices v1`s refraction and every inside`s march into three`s physical shader', () => {

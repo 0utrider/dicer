@@ -47,7 +47,8 @@ describe('v2 theme editor', () => {
     await throwLook(small, { game: { dice3d: { showForRoll }, user: {} }, Roll: FakeRoll });
     const [roll] = showForRoll.mock.calls[0];
     for (const die of roll.dice) {
-      expect(die.options.appearance.dieFontScale).toBe(65);
+      const fit = { 8: 0.64, 10: 0.75, 20: 0.76 }[die.faces] ?? 1;
+      expect(die.options.appearance.dieFontScale).toBe(Math.round(65 * fit));
       expect(die.options.appearance.fontScale.d20).toBe(1);
       expect(typeof die.options.appearance.labelInk).toBe('string');
     }
@@ -128,7 +129,7 @@ describe('v2 theme editor', () => {
   });
 
   it('offers only the metal finishes Dice So Nice draws', () => {
-    expect(editorServices().finishes).toEqual(['polished', 'mirror', 'patina', 'worn']);
+    expect(editorServices().finishes).toEqual(['polished', 'mirror', 'brushed', 'antique', 'patina', 'worn']);
   });
 });
 

@@ -1,6 +1,7 @@
 import { stripActive } from '../../look/appearance.js';
 import { readableNumbers } from '../../look/contrast.js';
 import { BODIES, bodyMaterialId, presetsOf } from '../materials/bodies.js';
+import { bodyImageSettingsOf } from '../materials/body-image.js';
 import { detailSettingsOf } from '../materials/details.js';
 import { labelInkOf } from '../materials/inks.js';
 import { hookSettingOf } from '../materials/hooks.js';
@@ -40,13 +41,18 @@ export const FONT_SCALE = Object.freeze({
   d10000: 0.45,
 });
 
-export const LOOK_VERSION = 2;
+export const V1_NUMBER_FIT = Object.freeze({ d8: 0.64, d10: 0.75, d20: 0.76, d100: 0.75 });
+
+export const LOOK_VERSION = 3;
 export const INK_GLOW = 0.35;
 
 export function fontScaleOf(size) {
-  if (typeof size !== 'number' || !Number.isFinite(size) || size === 1) return null;
+  const s = typeof size === 'number' && Number.isFinite(size) && size > 0 ? size : 1;
   return Object.fromEntries(
-    Object.entries(FONT_SCALE).map(([type, v]) => [type, Math.round(v * size * 1000) / 1000]),
+    Object.entries(FONT_SCALE).map(([type, v]) => [
+      type,
+      Math.round(v * (V1_NUMBER_FIT[type] ?? 1) * s * 1000) / 1000,
+    ]),
   );
 }
 
@@ -105,7 +111,7 @@ export function dsnLook(a) {
     system: isRounded(a) ? 'rounded' : 'standard',
     texture: 'none',
     font: fontFamilyOf(a.numbers.font),
-    ...(fontScale ? { fontScale } : {}),
+    fontScale,
     diceColor: a.body.color,
     edgeColor: a.body.color,
     labelColor: hollow ? a.body.color : readable.fill,
@@ -130,6 +136,7 @@ export function dsnLook(a) {
     materialSettings: {
       ...materialSettingsOf(a),
       ...detailSettingsOf(a, readable, stripActive(a)),
+      ...bodyImageSettingsOf(a),
       ...hookSettingOf(a.material),
     },
   };
