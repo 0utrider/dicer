@@ -1,6 +1,11 @@
 import { ADDON_THEMES, BUILTIN_THEMES } from '../../themes/themes.js';
 import { userTheme } from '../themes/choice.js';
-import { acceptThemeIds, createDamageThemes } from '../themes/damage.js';
+import {
+  acceptThemeIds,
+  builtinDamageMap,
+  createDamageThemes,
+  landingLines,
+} from '../themes/damage.js';
 import { forgetLooks } from '../themes/dsn-look.js';
 import { loadThemeFonts } from '../themes/fonts.js';
 import { registerFaceSystems } from '../themes/faces.js';
@@ -10,6 +15,14 @@ import { themeOf } from '../effects/reactions.js';
 import { createThemeApi } from './theme-api.js';
 
 const REST_MS = 50;
+
+export function damageLooksOn(settings = globalThis.game?.settings) {
+  try {
+    return settings.get('dicer', 'damageLooks') !== false;
+  } catch {
+    return true;
+  }
+}
 
 /** How loud the pets answer this player's rolls: the theme they wear decides. */
 export const petVolumeOf = (theme) => theme?.pets?.volume ?? 1;
@@ -27,8 +40,13 @@ export function registerThemeApi(
   DiceSystem,
   { module, choice, finder, refreshBrowser = () => {}, hooks = globalThis.Hooks } = {},
 ) {
-  const damage = createDamageThemes(dice3d);
+  const builtin = damageLooksOn();
+  const damage = createDamageThemes(dice3d, { defaults: builtin ? builtinDamageMap() : new Map() });
   acceptThemeIds(dice3d, damage);
+  if (builtin) {
+    damage.refresh();
+    dice3d.addSFXDefaults?.(landingLines());
+  }
   let timer = null;
   let redraw = false;
 

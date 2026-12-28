@@ -129,7 +129,7 @@ export function registerVoiceSettings(settings = globalThis.game.settings) {
     settings.register(MODULE, key, {
       name: `DICER.Settings.${key}.Name`,
       hint: `DICER.Settings.${key}.Hint`,
-      scope: 'client',
+      scope: 'user',
       config: key !== 'petSounds',
       type: Boolean,
       default: true,

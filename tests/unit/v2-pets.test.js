@@ -644,16 +644,16 @@ describe('v2 pets and the rolls', () => {
     registerPetSettings(pets, settings);
     expect(settings.register.mock.calls.map(([, key, o]) => [key, o.scope, o.default])).toEqual([
       ['petsAllowed', 'world', true],
-      ['showPets', 'client', true],
-      ['showOthersPets', 'client', true],
-      ['petStay', 'client', 60],
-      ['petView', 'client', 'angled'],
-      ['petScale', 'client', 1],
-      ['petAccessories', 'client', true],
-      ['petClick', 'client', true],
-      ['petElemental', 'client', true],
-      ['petMoods', 'client', true],
-      ['petCheer', 'client', true],
+      ['showPets', 'user', true],
+      ['showOthersPets', 'user', true],
+      ['petStay', 'user', 60],
+      ['petView', 'user', 'angled'],
+      ['petScale', 'user', 1],
+      ['petAccessories', 'user', true],
+      ['petClick', 'user', true],
+      ['petElemental', 'user', true],
+      ['petMoods', 'user', true],
+      ['petCheer', 'user', true],
     ]);
     const by = Object.fromEntries(settings.register.mock.calls.map(([, key, o]) => [key, o]));
     expect(

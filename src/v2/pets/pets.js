@@ -569,11 +569,11 @@ export function registerPetSettings(pets, settings = globalThis.game.settings) {
   const refresh = () => void pets.refresh();
   const fit = () => void pets.onViewChanged();
   toggle('petsAllowed', 'world', refresh);
-  toggle('showPets', 'client', refresh);
-  toggle('showOthersPets', 'client', refresh);
+  toggle('showPets', 'user', refresh);
+  toggle('showOthersPets', 'user', refresh);
   settings.register(MODULE, 'petStay', {
     ...base('petStay'),
-    scope: 'client',
+    scope: 'user',
     type: Number,
     choices: Object.fromEntries(
       STAY_CHOICES.map((v) => [v, `DICER.Settings.petStay.Choices.${v}`]),
@@ -582,7 +582,7 @@ export function registerPetSettings(pets, settings = globalThis.game.settings) {
   });
   settings.register(MODULE, 'petView', {
     ...base('petView'),
-    scope: 'client',
+    scope: 'user',
     type: String,
     choices: Object.fromEntries(
       Object.keys(VIEW_TILT).map((v) => [v, `DICER.Settings.petView.Choices.${v}`]),
@@ -592,14 +592,14 @@ export function registerPetSettings(pets, settings = globalThis.game.settings) {
   });
   settings.register(MODULE, 'petScale', {
     ...base('petScale'),
-    scope: 'client',
+    scope: 'user',
     type: Number,
     range: { min: 0.5, max: 3, step: 0.1 },
     default: 1,
     onChange: fit,
   });
-  toggle('petAccessories', 'client', () => void pets.onAccessories());
-  for (const key of ['petClick', 'petElemental', 'petMoods', 'petCheer']) toggle(key, 'client');
+  toggle('petAccessories', 'user', () => void pets.onAccessories());
+  for (const key of ['petClick', 'petElemental', 'petMoods', 'petCheer']) toggle(key, 'user');
 }
 
 export function registerPets(

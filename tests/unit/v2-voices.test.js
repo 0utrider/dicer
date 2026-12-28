@@ -114,8 +114,8 @@ describe('v2 rendered sounds: v1`s synthesized sounds as files', () => {
     const settings = { register: vi.fn() };
     registerVoiceSettings(settings);
     expect(settings.register.mock.calls.map(([, key, o]) => [key, o.scope, o.default])).toEqual([
-      ['effectSounds', 'client', true],
-      ['petSounds', 'client', true],
+      ['effectSounds', 'user', true],
+      ['petSounds', 'user', true],
     ]);
   });
 

@@ -1,5 +1,9 @@
 import { solidLook, dsnAppearance } from './dsn-look.js';
 import { themeById } from './library.js';
+import { DAMAGE_THEMES as DICER_DAMAGE, DEFAULT_DAMAGE_MAP } from '../../effects/damage-themes.js';
+import { normalizeAppearance } from '../../look/appearance.js';
+import { fxSoundUrl } from '../sounds/voices.js';
+import { sfxId } from '../effects/classes.js';
 
 const GROUP = 'DICESONICE.DamageTypes';
 const ROLE_IDS = Object.freeze({ cold: ['cold', 'ice'] });
@@ -7,6 +11,66 @@ const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
 /** Damage type -> theme id, as add-ons set it. */
 export const DAMAGE_THEMES = new Map();
+
+export const BUILTIN_PREFIX = 'dicer-damage.';
+const ELEMENTAL = Object.freeze({ fire: 'fire', cold: 'frost', electricity: 'storm' });
+const PHYSICAL = Object.freeze({ slashing: 'hack', piercing: 'skewer', bludgeoning: 'punch' });
+const LINED = Object.freeze({
+  fire: { color: '#fff0c8', outline: '#1a0602', outlineWidth: 1 },
+});
+const builtins = new Map();
+
+export function builtinDamageTheme(id) {
+  if (typeof id !== 'string' || !id.startsWith(BUILTIN_PREFIX)) return null;
+  const key = id.slice(BUILTIN_PREFIX.length);
+  const row = Object.hasOwn(DICER_DAMAGE, key) ? DICER_DAMAGE[key] : null;
+  if (!row) return null;
+  if (!builtins.has(key)) {
+    const inside = ELEMENTAL[key];
+    const lined = LINED[key];
+    const appearance =
+      inside || lined
+        ? normalizeAppearance({
+            ...row.appearance,
+            ...(inside ? { interior: { ...row.appearance.interior, type: inside } } : {}),
+            ...(lined ? { numbers: { ...row.appearance.numbers, ...lined } } : {}),
+          })
+        : row.appearance;
+    builtins.set(key, Object.freeze({ id, name: typeLabel(key), appearance }));
+  }
+  return builtins.get(key);
+}
+
+export const builtinDamageMap = () =>
+  new Map(Object.entries(DEFAULT_DAMAGE_MAP).map(([type, id]) => [type, `${BUILTIN_PREFIX}${id}`]));
+
+export function landingLines(map = DEFAULT_DAMAGE_MAP) {
+  const lines = [];
+  for (const [type, id] of Object.entries(map)) {
+    const landing = DICER_DAMAGE[id]?.landing;
+    if (!landing) continue;
+    const roles = ROLE_IDS[type] ?? [type];
+    const effect = landing.effect;
+    if (effect)
+      lines.push({
+        diceType: '*',
+        roles,
+        onResult: ['*'],
+        specialEffect: sfxId(effect.id),
+        options: effect.color ? { color: effect.color } : {},
+      });
+    const sound = PHYSICAL[type] ?? landing.sound?.builtin;
+    if (sound)
+      lines.push({
+        diceType: '*',
+        roles,
+        onResult: ['*'],
+        specialEffect: 'PlaySoundCustom',
+        options: { path: fxSoundUrl(sound) },
+      });
+  }
+  return lines;
+}
 
 export const damageThemeId = (role) =>
   DAMAGE_THEMES.get(role) ?? (role === 'ice' ? DAMAGE_THEMES.get('cold') : undefined) ?? null;
@@ -31,7 +95,8 @@ const emptied = (defaults) =>
 const solidAppearance = (theme) =>
   Object.fromEntries(Object.entries(dsnAppearance(theme)).map(([k, v]) => [k, solidLook(v)]));
 
-export function createDamageThemes(dice3d, { find = themeById } = {}) {
+export function createDamageThemes(dice3d, { find = themeById, defaults = new Map() } = {}) {
+  const themeOf = (id) => builtinDamageTheme(id) ?? find(id);
   const before = new Map();
   const worn = new Map();
 
@@ -58,7 +123,8 @@ export function createDamageThemes(dice3d, { find = themeById } = {}) {
   }
 
   function apply(type) {
-    const theme = DAMAGE_THEMES.has(type) ? find(DAMAGE_THEMES.get(type)) : null;
+    const id = DAMAGE_THEMES.get(type) ?? defaults.get(type);
+    const theme = id ? themeOf(id) : null;
     if (worn.get(type) === theme || (!theme && !worn.has(type))) return false;
     dress(type, theme);
     if (theme) worn.set(type, theme);
@@ -79,7 +145,7 @@ export function createDamageThemes(dice3d, { find = themeById } = {}) {
     },
     /** After the themes changed: a named theme may be here now, gone, or different. */
     refresh() {
-      for (const type of DAMAGE_THEMES.keys()) apply(type);
+      for (const type of new Set([...defaults.keys(), ...DAMAGE_THEMES.keys()])) apply(type);
     },
   };
 }

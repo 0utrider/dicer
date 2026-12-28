@@ -149,3 +149,37 @@ describe('v2 player colours with a number size', () => {
     });
   });
 });
+
+describe('v2 damage roles', () => {
+  const pf2eDamage = { flags: { pf2e: { context: { type: 'damage-roll' } } } };
+
+  it('gives a PF2e damage instance`s dice the role of its type when Dice So Nice has it', () => {
+    const spark = die();
+    const cut = die();
+    const roll = {
+      dice: [spark, cut],
+      terms: [
+        { type: 'electricity', terms: [spark] },
+        { type: 'slashing', terms: [cut] },
+      ],
+    };
+    dressRoll(pf2eDamage, { roll }, { hasRole: (id) => id === 'electricity' });
+    expect(spark.options.dsnRole).toBe('electricity');
+    expect(cut.options.dsnRole).toBeUndefined();
+  });
+
+  it('keeps a damage die`s own role, and falls back from cold to ice', () => {
+    const own = die({ dsnRole: 'my-fire' });
+    const chill = die();
+    const roll = {
+      dice: [own, chill],
+      terms: [
+        { type: 'fire', terms: [own] },
+        { type: 'cold', terms: [chill] },
+      ],
+    };
+    dressRoll(pf2eDamage, { roll }, { hasRole: (id) => id === 'ice' || id === 'fire' });
+    expect(own.options.dsnRole).toBe('my-fire');
+    expect(chill.options.dsnRole).toBe('ice');
+  });
+});

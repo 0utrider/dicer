@@ -298,6 +298,14 @@ export function defaultLines() {
     thunder: 'sonic',
     force: 'force',
     psychic: 'mental',
+    electricity: 'storm',
+    sonic: 'sonic',
+    void: 'void',
+    vitality: 'vitality',
+    healing: 'vitality',
+    mental: 'mental',
+    spirit: 'spirit',
+    bleed: 'bleed',
   };
   for (const [role, element] of Object.entries(roles)) {
     if (!ELEMENTS.includes(element)) continue;

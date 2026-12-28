@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.0.2
+
+- **Damage dice wear Dicer's damage looks again.** Fire is dark resin with flames inside, cold has frost, electricity a storm, slashing, piercing and bludgeoning are antique metal, and so on for every PF2e and dnd5e damage type. Each lands with its effect and sound, as in Dicer 1: embers and a blaze for fire, frost for cold, a hack, skewer or punch for physical damage. PF2e types that Dice So Nice doesn't know (electricity, sonic, vitality, void, mental, spirit, bleed, precision and the physical ones) get their own roles. The GM can change each type in Dice So Nice's **Dice Roles** window, or turn the looks off with **Dicer damage looks**. Add-on damage themes still win.
+- **Your Dicer 1 settings carry over to Dice So Nice once.** On the GM's first start, the dice limit, ghost dice, and each player's hide time, extra dice, sounds, volume and table surface move to Dice So Nice's matching settings. A value a player already changed in Dice So Nice stays.
+- **Fixed: pet and effect-sound settings were lost on upgrade.** They are saved for each player again, as in Dicer 1, so they come back and follow you to another browser. Choices made in 2.0 on this browser are kept.
+
 ## 2.0.1
 
 - **The dice mode switch is back** on the chat dice bar. One click steps through how your rolls are made: rolled for you, typed in from your real dice (Foundry's manual entry, which needs the **Make Manual Rolls** permission), or thrown by hand (Dice So Nice's interactive throws, offered when the GM allows them). Dice on electronic dice such as Pixels stay on them. With the dice bar hidden, the button sits beside the chat's message modes. The GM can hide it with **Dice mode switch in chat**.

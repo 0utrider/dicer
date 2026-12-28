@@ -8,6 +8,7 @@ import {
 import { registerEffects } from './effects/classes.js';
 import { registerJb2a } from './effects/jb2a.js';
 import { registerRolls, registerRollSettings } from './rolls/register.js';
+import { registerSettingsMigration } from './settings-migration.js';
 import { petVolumeOfDie, petVolumeOfUser, registerThemeApi } from './api/register.js';
 import {
   celebrationReaction,
@@ -164,6 +165,7 @@ Hooks.once('init', () => {
   registerTrayTuckSettings();
   registerJb2a();
   registerRollSettings();
+  registerSettingsMigration();
   const module = game.modules.get(MODULE);
   if (module)
     module.api = {

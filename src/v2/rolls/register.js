@@ -1,4 +1,5 @@
 import { filtered, kindsOf } from '../../foundry/roll-filters.js';
+import { damageTypesByTerm } from '../../effects/roll-context.js';
 
 const MODULE = 'dicer';
 const GROUP = 'Dicer';
@@ -51,15 +52,34 @@ export function hexOf(color) {
 const ownLook = (options = {}) =>
   !!(options.colorset || options.dsnRole) && !String(options.dsnRole ?? '').startsWith('dicer-');
 
-export function dressRoll(message, context, { playerColours = false } = {}) {
+const damageRoleOf = (types, die, hasRole) => {
+  const type = types?.get(die);
+  if (typeof type !== 'string') return null;
+  const role = type === 'cold' && !hasRole('cold') ? 'ice' : type;
+  return hasRole(role) ? role : null;
+};
+
+export function dressRoll(message, context, { playerColours = false, hasRole = () => false } = {}) {
   const roll = context?.roll;
   if (!roll?.dice?.length) return;
   const damage = kindsOf(roll, message).has('damage');
   const kind = damage ? null : rollKindOf(message);
   const colour = playerColours && !damage ? hexOf(context.user?.color) : null;
+  let types = null;
+  if (damage) {
+    try {
+      types = damageTypesByTerm(roll);
+    } catch {
+      types = null;
+    }
+  }
   for (const die of roll.dice) {
     die.options ??= {};
     if (kind) die.options.dsnRole ??= roleId(kind);
+    else if (types && die.options.dsnRole == null) {
+      const role = damageRoleOf(types, die, hasRole);
+      if (role) die.options.dsnRole = role;
+    }
     const look = die.options.appearance;
     const sizeOnly = !!look && Object.keys(look).every((k) => k === 'dieFontScale');
     if (colour && !ownLook(die.options) && (!look || sizeOnly))
@@ -87,6 +107,15 @@ const setting = (key, fallback) => {
 };
 
 export function registerRollSettings(settings = globalThis.game.settings) {
+  settings.register(MODULE, 'damageLooks', {
+    name: 'DICER.V2.DamageLooks.Name',
+    hint: 'DICER.V2.DamageLooks.Hint',
+    scope: 'world',
+    config: true,
+    type: Boolean,
+    default: true,
+    requiresReload: true,
+  });
   settings.register(MODULE, 'playerColorDice', {
     name: 'DICER.Settings.playerColorDice.Name',
     hint: 'DICER.Settings.playerColorDice.Hint',
@@ -119,11 +148,25 @@ export function registerRollSettings(settings = globalThis.game.settings) {
 }
 
 export function registerRolls(hooks = globalThis.Hooks) {
-  hooks.once('diceSoNiceReady', (dice3d) => addRollRoles(dice3d));
+  let box = null;
+  const hasRole = (id) => {
+    try {
+      return !!box?.getRole?.(id);
+    } catch {
+      return false;
+    }
+  };
+  hooks.once('diceSoNiceReady', (dice3d) => {
+    box = dice3d;
+    addRollRoles(dice3d);
+  });
   hooks.on('diceSoNiceRollStart', (messageId, context) => {
     try {
       const message = messageId ? globalThis.game.messages.get(messageId) : null;
-      dressRoll(message, context, { playerColours: setting('playerColorDice', false) === true });
+      dressRoll(message, context, {
+        playerColours: setting('playerColorDice', false) === true,
+        hasRole,
+      });
     } catch (err) {
       console.warn('dicer: cannot dress the roll', err);
     }
