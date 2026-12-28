@@ -3,7 +3,12 @@ import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { BODY_TYPES, createBodyMaterial } from '../../src/v2/materials/bodies.js';
 import { createResinMaterial, RESIN_TYPES } from '../../src/v2/materials/resin.js';
 import { matching, themeInUse, useTheme } from '../../src/v2/themes/browser.js';
-import { dsnAppearance, dsnLook, materialSettingsOf } from '../../src/v2/themes/dsn-look.js';
+import {
+  dsnAppearance,
+  dsnLook,
+  INK_GLOW,
+  materialSettingsOf,
+} from '../../src/v2/themes/dsn-look.js';
 import { pictureQueue, pictureSize, themePicture } from '../../src/v2/themes/pictures.js';
 import { DiceMaterial } from '../helpers/dsn-api.js';
 
@@ -21,7 +26,9 @@ describe('v2 themes as DsN looks (DsN 5.9)', () => {
       for (const part of Object.values(dsnAppearance(t))) {
         expect(
           Object.keys(part)
-            .filter((k) => !['labelInk', 'labelInkSettings', 'fontScale', 'outlineWidth'].includes(k))
+            .filter(
+              (k) => !['labelInk', 'labelInkSettings', 'fontScale', 'outlineWidth'].includes(k),
+            )
             .sort(),
         ).toEqual([
           'colorset',
@@ -221,8 +228,8 @@ describe('v2 theme browser', () => {
         labelColorSelector: '#f2f4f8',
         diceColor: '#0a1030',
         diceColorSelector: '#0a1030',
-        outlineColor: '#0b1f4a',
-        outlineColorSelector: '#0b1f4a',
+        outlineColor: 'none',
+        outlineColorSelector: 'none',
         edgeColor: '#0a1030',
         edgeColorSelector: '#0a1030',
         labelInk: 'metal',
@@ -287,11 +294,19 @@ describe('v2 theme browser', () => {
   });
 
   it('compares a glowing theme`s ink strength, with DsN`s default 1', () => {
-    const t = BUILTIN_THEMES.find((x) => x.id === 'edgelight');
+    const edge = BUILTIN_THEMES.find((x) => x.id === 'edgelight');
+    const at1 = {
+      ...edge.appearance,
+      numbers: { ...edge.appearance.numbers, inkGlow: 1 / INK_GLOW },
+    };
+    const t = { ...edge, appearance: at1 };
     const saved = JSON.parse(JSON.stringify(dsnAppearance(t)));
-    expect(themeInUse(saved)).toBe(t.id);
+    expect(themeInUse(saved, [t])).toBe(t.id);
     delete saved.global.labelInkSettings;
-    expect(themeInUse(saved)).toBe(t.id);
+    expect(themeInUse(saved, [t])).toBe(t.id);
+    const plain = JSON.parse(JSON.stringify(dsnAppearance(edge)));
+    delete plain.global.labelInkSettings;
+    expect(themeInUse(plain, [edge])).toBeNull();
     saved.global.labelInkSettings = { strength: 2 };
     expect(themeInUse(saved)).toBeNull();
     const other = JSON.parse(

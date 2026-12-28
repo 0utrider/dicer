@@ -139,7 +139,8 @@ const VERTEX_CAM = /* glsl */ `
 	vLocalCam = ( inverse( modelMatrix ) * vec4( cameraPosition, 1.0 ) ).xyz * uDcLocalScale;
 `;
 
-export const RESIN_GAIN = Object.freeze({ resin: 2.5, jelly: 2 });
+export const RESIN_GAIN = Object.freeze({ resin: 1.6, jelly: 2 });
+export const JELLY_GLOW = 0.5;
 
 function bodyFromTexel(lighting) {
   const from = 'mix( diffuse, uResinTint.rgb, uResinTint.a )';
@@ -187,7 +188,9 @@ export function resinGlsl(a, diceType = 'd20') {
     defines.push('#define DICER_JELLY');
     const own = a.jellyGlow !== true;
     Object.assign(uniforms, p.uniforms, {
-      uBodyColor2: { value: new Color(own ? '#000000' : a.body.color2) },
+      uBodyColor2: {
+        value: own ? new Color('#000000') : new Color(a.body.color2).multiplyScalar(JELLY_GLOW),
+      },
       uDcJellyOwn: { value: own ? 1 : 0 },
       uResinDensity: {
         value: (p.uniforms.uResinDensity?.value ?? 1) * (coin ? RESIN.coinDensity : 1),

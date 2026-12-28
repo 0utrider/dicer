@@ -309,10 +309,10 @@ describe('v2 themes carry their numbers, edges and fonts to DsN', () => {
   it('carries the ink, the number glow and the edge strip of a theme', () => {
     const edge = dsnLook(theme('edgelight').appearance);
     expect(edge.labelInk).toBe('glowing');
-    expect(edge.labelInkSettings).toEqual({ strength: 1 });
+    expect(edge.labelInkSettings).toEqual({ strength: 0.35 });
     const e = theme('edgelight').appearance;
     expect(dsnLook({ ...e, numbers: { ...e.numbers, inkGlow: 1.6 } }).labelInkSettings).toEqual({
-      strength: 1.6,
+      strength: 0.56,
     });
     expect('labelInkSettings' in dsnLook(theme('gold-polished').appearance)).toBe(false);
     expect('ink' in edge.materialSettings).toBe(false);

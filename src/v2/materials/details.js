@@ -255,10 +255,12 @@ export function addDetailSettings(material, L, V) {
   return material;
 }
 
+export const HALO_GLOW = 0.3;
+
 export function detailSettingsOf(a, readable, stripOn) {
   const out = {
     glowColor: a.glow.color,
-    glowIntensity: Math.round(100 * readable.glow),
+    glowIntensity: Math.round(100 * HALO_GLOW * readable.glow),
   };
   if (a.numbers.fill === 'outline') out.hollow = true;
   if (stripOn) {

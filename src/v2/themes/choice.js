@@ -6,10 +6,12 @@ import {
   shouldMirror,
 } from '../../compat/user-looks.js';
 import { applyAppearance, DSN, themeInUse, useTheme, wears } from './apply.js';
+import { LOOK_VERSION } from './dsn-look.js';
 import { loadTheme, themeById, themesFor } from './library.js';
 
 const MODULE = 'dicer';
 export const OWN_LOOK_FLAG = 'ownLook';
+export const LOOK_VERSION_FLAG = 'lookVersion';
 const SETTLE_MS = 400;
 
 const isObj = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
@@ -174,6 +176,15 @@ export function createChoice({
       followed = named;
       const theme = named && themeById(named, getUser());
       worn = theme && wears(theme, lookOf(getUser())) ? theme : null;
+      const user = getUser();
+      if (user && (user.getFlag(MODULE, LOOK_VERSION_FLAG) ?? 1) < LOOK_VERSION)
+        run(async () => {
+          if (theme && !worn && !changed) {
+            await useTheme(theme, user, getSocket());
+            worn = theme;
+          }
+          await user.setFlag(MODULE, LOOK_VERSION_FLAG, LOOK_VERSION);
+        }).catch(() => {});
       if (changed) this.follow();
     },
     follow() {

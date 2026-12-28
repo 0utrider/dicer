@@ -10,6 +10,7 @@ import {
   createResinMaterial,
   INSIDE_SHAPES,
   INSIDE_TYPES,
+  JELLY_GLOW,
   insideUniforms,
   lookOf,
   onDiceCollide,
@@ -192,7 +193,7 @@ describe('v2 resin, insides and jelly (DsN 5.1, 5.4)', () => {
     expect(f).not.toContain('DICER_STEPS');
   });
 
-  it('a jelly coin keeps the coin\'s deeper colour, as a resin coin does', () => {
+  it("a jelly coin keeps the coin's deeper colour, as a resin coin does", () => {
     const density = (type, dice) => resinGlsl(lookOf(type, {}), dice).uniforms.uResinDensity.value;
     expect(density('jelly', 'd2') / density('jelly', 'd20')).toBe(
       density('resin', 'd2') / density('resin', 'd20'),
@@ -205,7 +206,9 @@ describe('v2 resin, insides and jelly (DsN 5.1, 5.4)', () => {
     expect(own.uDcJellyOwn.value).toBe(1);
     const two = resinGlsl(lookOf('jelly', { glow: true, color2: '#ff00c8' })).uniforms;
     expect(two.uDcJellyOwn.value).toBe(0);
-    expect(two.uBodyColor2.value.getHexString()).toBe('ff00c8');
+    expect(two.uBodyColor2.value.getHexString()).toBe(
+      new THREE.Color('#ff00c8').multiplyScalar(JELLY_GLOW).getHexString(),
+    );
     const f = patchResinShader(physical(), resinGlsl(lookOf('jelly', {}))).fragmentShader;
     expect(f).toContain('uniform float uDcJellyOwn;');
     expect(f).toContain(

@@ -1,10 +1,4 @@
-import {
-  BROWSER_TABS,
-  loadStub,
-  metaOf,
-  SHOW_IN_ALL,
-  STUBS,
-} from '../../api/addon-registry.js';
+import { BROWSER_TABS, loadStub, metaOf, SHOW_IN_ALL, STUBS } from '../../api/addon-registry.js';
 import { ADDON_FONTS } from '../../api/addon-fonts.js';
 import {
   ACCESSORIES_HOOK,
@@ -38,6 +32,21 @@ const refuse = (what, needs, id) => {
   console.warn(`Dicer | ${what}: ${needs}`, id);
   return false;
 };
+const hiddenInside = (raw, a) =>
+  isObj(raw?.interior) &&
+  isStr(raw.interior.type) &&
+  raw.interior.type !== 'none' &&
+  a?.body?.type !== 'resin';
+export function warnHiddenInsides(raw, t, warn = console.warn) {
+  const looks = [[raw.appearance, t.appearance]];
+  for (const [type, a] of Object.entries(t.perType ?? {})) looks.push([raw.perType?.[type], a]);
+  const types = looks.filter(([r, a]) => hiddenInside(r, a)).map(([, a]) => a.body.type);
+  if (types.length)
+    warn(
+      `Dicer | registerTheme: the interior of "${t.id}" is not drawn, only resin bodies show one (this theme's body: ${[...new Set(types)].join(', ')})`,
+    );
+  return types.length > 0;
+}
 const copyOf = (t) => ({
   id: t.id,
   name: t.name,
@@ -129,7 +138,12 @@ export function createThemeApi({
 
   return {
     registerTheme(theme, { moduleId, showInAll, material } = {}) {
-      if (!isModule(moduleId) || !isObj(theme) || !isStr(theme.id) || !theme.id.startsWith(`${moduleId}.`))
+      if (
+        !isModule(moduleId) ||
+        !isObj(theme) ||
+        !isStr(theme.id) ||
+        !theme.id.startsWith(`${moduleId}.`)
+      )
         return refuse(
           'registerTheme',
           'the id must start with "<moduleId>." of an installed module',
@@ -149,6 +163,7 @@ export function createThemeApi({
       }
       const t = normalizeTheme(raw, 'addon');
       if (!t) return false;
+      warnHiddenInsides(raw, t);
       if (material === undefined) dropMaterials((m) => m.themeId === t.id);
       STUBS.delete(t.id);
       ADDON_THEMES.set(
@@ -354,4 +369,3 @@ export function createThemeApi({
       Array.isArray(ids) ? ids.filter((id) => isStr(id) && themeById(id)).length : 0,
   };
 }
-

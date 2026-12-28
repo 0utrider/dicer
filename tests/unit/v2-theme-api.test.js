@@ -265,6 +265,21 @@ describe('v2 theme API: the player`s dice', () => {
   const dsn = () => world.user.flags[DSN].appearance;
   const until = (check) => vi.waitFor(check, { timeout: 2000, interval: 5 });
 
+  it('puts the current look of a chosen theme on once after Dicer changed how it looks', async () => {
+    const w = setup({ dicer: { appearance: names(`${MOD}.a`) } });
+    w.api.registerTheme(theme('a', '#aa0000'), { moduleId: MOD });
+    const old = structuredClone(look(`${MOD}.a`));
+    old.global.outlineColor = '#123456';
+    await w.user.setFlag(DSN, 'appearance', old);
+    w.choice.start();
+    await until(() => expect(w.user.getFlag('dicer', 'lookVersion')).toBe(2));
+    expect(dsn()).toEqual(look(`${MOD}.a`));
+    await w.user.setFlag(DSN, 'appearance', old);
+    w.choice.start();
+    await settle();
+    expect(dsn().global.outlineColor).toBe('#123456');
+  });
+
   it('setUserDefault puts a theme on, and default takes it off', async () => {
     const { api, user, values } = await ready();
     expect(api.getUserDefault()).toBe('default');
@@ -619,5 +634,25 @@ describe('v2 number size on the table', () => {
     const dice = [d(20), d(4)];
     dressRoll('m1', { roll: { dice }, user: null }, { dice3d, actorOf: () => actor });
     expect(dice.map((x) => x.options.appearance.dieFontScale)).toEqual([50, 50]);
+  });
+});
+
+describe('themes whose interior is not drawn', () => {
+  it('warns when a body other than resin has an interior', async () => {
+    const { warnHiddenInsides } = await import('../../src/v2/api/theme-api.js');
+    const { normalizeTheme } = await import('../../src/themes/themes.js');
+    const raw = {
+      id: 'p.confetti',
+      name: 'Confetti',
+      appearance: { body: { type: 'opaque', color: '#ffffff' }, interior: { type: 'glitter' } },
+    };
+    const warn = vi.fn();
+    expect(warnHiddenInsides(raw, normalizeTheme(raw, 'addon'), warn)).toBe(true);
+    expect(warn.mock.calls[0][0]).toContain('opaque');
+    const resin = {
+      ...raw,
+      appearance: { ...raw.appearance, body: { type: 'resin', color: '#ffffff' } },
+    };
+    expect(warnHiddenInsides(resin, normalizeTheme(resin, 'addon'), warn)).toBe(false);
   });
 });

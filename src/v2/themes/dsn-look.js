@@ -40,6 +40,9 @@ export const FONT_SCALE = Object.freeze({
   d10000: 0.45,
 });
 
+export const LOOK_VERSION = 2;
+export const INK_GLOW = 0.35;
+
 export function fontScaleOf(size) {
   if (typeof size !== 'number' || !Number.isFinite(size) || size === 1) return null;
   return Object.fromEntries(
@@ -92,8 +95,9 @@ export function dsnLook(a) {
   const readable = readableNumbers(a);
   const hollow = a.numbers.fill === 'outline';
   const lined = !!a.numbers.outline && a.numbers.outlineWidth > 0;
-  const bold = hollow || lined || a.body.type === 'resin' ? 0 : boldWidthOf(a.numbers.weight);
-  const width = !hollow && lined ? outlineWidthOf(a.numbers.outlineWidth) : bold > 0 ? bold : 1;
+  const bold = hollow ? 0 : boldWidthOf(a.numbers.weight);
+  const width =
+    !hollow && lined ? outlineWidthOf(a.numbers.outlineWidth) + bold : bold > 0 ? bold : 1;
   const ink = labelInkOf(a.numbers.fill);
   const fontScale = fontScaleOf(a.numbers.size);
   return {
@@ -109,14 +113,18 @@ export function dsnLook(a) {
       ? readable.fill
       : lined
         ? a.numbers.outline
-        : a.body.type === 'resin'
-          ? a.body.color2
-          : bold > 0
-            ? readable.fill
-            : 'none',
+        : bold > 0
+          ? readable.fill
+          : 'none',
     ...(width === 1 ? {} : { outlineWidth: width }),
     ...(ink ? { labelInk: ink } : {}),
-    ...(ink === 'glowing' ? { labelInkSettings: { strength: a.numbers.inkGlow ?? 1 } } : {}),
+    ...(ink === 'glowing'
+      ? {
+          labelInkSettings: {
+            strength: Math.round((a.numbers.inkGlow ?? 1) * INK_GLOW * 100) / 100,
+          },
+        }
+      : {}),
     material: bodyMaterialId(a.body.type),
     ...(a.numbers.depth > 0 ? {} : { labelRelief: false }),
     materialSettings: {

@@ -16,6 +16,13 @@
 - **Fixed: a built-in sound in a theme's rule ignored its volume.** `{ builtin, volume }` now plays at that volume, as THEME-API.md says.
 - **A theme's own nat 20 and nat 1 rules replace Dicer's default effects again.** A rule with the id `dicer.nat20` or `dicer.nat1` plays instead of Dicer's celebrate or fumble, as in Dicer 1, so the two no longer play together.
 - **Fixed: the glint effect never showed, and other effects could hide behind dice.** Dice So Nice measures depth in a way Dicer's own effect shaders didn't follow, so an effect drawn over a die always counted as behind it. Glint, a light sweeping across the die, was hidden completely. Effects now sit in front of or behind the dice as they should, and glow-pulse also shows its soft halo.
+- **Glowing numbers no longer blur.** Dice So Nice's bloom spreads light much further than Dicer 1's did, so a theme's number glow and halo now go to Dice So Nice at about a third of their strength. They look as they did in Dicer 1.
+- **Resin is deeper again.** Resin interiors were brighter and paler than in Dicer 1, and pale numbers got lost in them.
+- **Jelly with a second colour has a soft rim** instead of a bright ring around the die.
+- **Resin numbers have no outline nobody asked for**, and a theme's number weight now works on resin and on outlined numbers.
+- **A plain zero in Dicer's sans font.** It is now Inter Black, so 20 no longer reads as 28.
+- **A theme whose interior cannot be seen gets a warning.** Only resin bodies draw an interior; a theme that sets one on another body now says so in the console.
+- **Players wearing a Dicer theme get its new look once,** so the changes above reach dice chosen in 2.0.0.
 - **Fixed: jelly d2s looked pale.** The coin is much thinner than the other dice, so its colour is made deeper to match them, and jelly lost that. A jelly d2 now has the same colour as the rest of its set.
 - **Fixed: the theme editor's Throw could glow.** The dice it threw took the number ink of your own Dice So Nice look, such as glow ink, wherever the edited look didn't name one. They now show only the edited look.
 

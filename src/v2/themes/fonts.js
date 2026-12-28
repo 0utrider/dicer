@@ -2,7 +2,7 @@ const MODULE = 'dicer';
 
 export const FONTS = Object.freeze({
   serif: { family: 'Dicer Serif', file: 'DMSerifDisplay-Regular.woff' },
-  sans: { family: 'Dicer Sans', file: 'AtkinsonHyperlegible-Bold.ttf' },
+  sans: { family: 'Dicer Sans', file: 'InterBlack.woff2' },
   blackletter: { family: 'Dicer Blackletter', file: 'UnifrakturMaguntia-Book.ttf' },
   norse: { family: 'Dicer Norse', file: 'GermaniaOne-Regular.ttf' },
   uncial: { family: 'Dicer Uncial', file: 'UncialAntiqua-Regular.ttf' },
