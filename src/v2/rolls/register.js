@@ -2,6 +2,8 @@ import { filtered, kindsOf } from '../../foundry/roll-filters.js';
 import { damageTypesByTerm } from '../../effects/roll-context.js';
 import { HAND_WINDOW, registerHandRolls, registerHandSettings } from './hand.js';
 import { registerManualForm, registerManualFormSetting } from './manual-form.js';
+import { registerTypedDice } from './typed-dice.js';
+import { currentMode } from '../tray/modes.js';
 
 const MODULE = 'dicer';
 const GROUP = 'Dicer';
@@ -154,6 +156,7 @@ export function registerRollSettings(settings = globalThis.game.settings) {
 export function registerRolls(hooks = globalThis.Hooks) {
   registerHandRolls(hooks);
   registerManualForm(hooks);
+  registerTypedDice(hooks, { mode: () => currentMode() });
   let box = null;
   const hasRole = (id) => {
     try {

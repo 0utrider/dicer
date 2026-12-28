@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Typed-in rolls show their dice in manual mode.** With Dicer's button on "type in my results", the dice you type in are thrown on the table and land on your numbers, even though Dice So Nice skips typed rolls by default. Dice So Nice's other rules still apply, such as hiding secret rolls.
+
 ## 2.0.8
 
 - **A theme's number size shows on the table again** ([#36](https://github.com/roileaf/dicer/issues/36)). Dice So Nice did not read the size Dicer sent, so 0.6 and 1.4 looked the same. Dicer now sends it the way Dice So Nice reads it, without changing the size of other dice. A die whose formula names a Dice So Nice colorset keeps the usual size.
