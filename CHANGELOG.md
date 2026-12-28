@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.0.5
 
 - **Fixed: a damage type dressed by an add-on theme also played Dicer's own landing** for that type, so it landed with two sounds and often two effects (#33). The add-on's theme now lands alone; Dicer's landing comes back when the type returns to Dicer's look.
 - **Fixed: a damage type pointed at a theme that does not exist lost Dicer's look** (#34). An add-on theme not registered yet, or no longer, and Dicer 1 ids such as `fire` or `cold` now keep or give Dicer's own damage look.
