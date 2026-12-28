@@ -1695,6 +1695,12 @@
         "Name": "Dicer damage looks",
         "Hint": "Damage dice wear Dicer's look for their damage type (fire, cold, electricity, void and the rest, in PF2e and dnd5e) and land with its effect and sound. The GM can still change each type in Dice So Nice's Dice Roles window. Off: Dice So Nice's own damage colours."
       },
+      "Hand": {
+        "SelectAll": {
+          "Name": "Grab all the dice of a hand roll at once",
+          "Hint": "When a roll waits for you to throw it by hand, Dicer selects all the dice Dice So Nice puts out for it, so one grab picks them all up, like Dicer 1. Off: pick each die (Ctrl+click to add to the selection)."
+        }
+      },
       "SettingsCarried": "Dicer carried {count} of your Dicer 1 settings over to Dice So Nice (dice limit, ghost dice, hide time, extra dice, sounds and table surface)."
     }
   }

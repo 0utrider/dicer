@@ -9,6 +9,7 @@ import { registerEffects } from './effects/classes.js';
 import { registerJb2a } from './effects/jb2a.js';
 import { registerRolls, registerRollSettings } from './rolls/register.js';
 import { registerSettingsMigration } from './settings-migration.js';
+import { registerHandSelect, registerHandSelectSetting } from './hand/select.js';
 import { petVolumeOfDie, petVolumeOfUser, registerThemeApi } from './api/register.js';
 import {
   celebrationReaction,
@@ -149,6 +150,7 @@ registerChatTray(choice);
 registerModeSwitch();
 registerTrayTuck();
 registerRolls();
+registerHandSelect();
 registerChoices();
 const reactions = registerReactions(Hooks, createReactions());
 
@@ -166,6 +168,7 @@ Hooks.once('init', () => {
   registerJb2a();
   registerRollSettings();
   registerSettingsMigration();
+  registerHandSelectSetting();
   const module = game.modules.get(MODULE);
   if (module)
     module.api = {
