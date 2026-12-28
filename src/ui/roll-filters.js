@@ -60,33 +60,39 @@ function select(name, value, first, modes = MODES, labels = 'Mode') {
  * no choice (not known while rolling) gets empty cells. "Default" names what it follows: for a
  * kind the world's choice for it, else this player's "All rolls".
  */
-function handCells(key, mine, world, isGM, all) {
+function handCells(key, mine, world, isGM, all, { modes = HAND_MODES, unset = null } = {}) {
   const blank = () => [h('td', {}), ...(isGM ? [h('td', {})] : [])];
   if (key !== 'all' && !HAND_KINDS.includes(key)) return blank();
-  const worldAll = handChoice(world, 'all') ?? 'off';
-  const worldOwn = key === 'all' ? worldAll : handChoice(world, key);
-  const own = key === 'all' ? handNorm(all) : handChoice(mine, key);
-  const follows = worldOwn ?? handNorm(all) ?? worldAll;
-  const pick = (name, value, first) => h('td', {}, [select(name, value, first, HAND_MODES, 'HandMode')]);
+  // `modes`: the choices offered; `unset`: the label of "no choice at all" (the world's "All rolls" then may be unset)
+  const known = (m) => (m && modes.includes(m) ? m : undefined);
+  const worldAll = known(handChoice(world, 'all')) ?? (unset ? undefined : 'off');
+  const worldOwn = key === 'all' ? worldAll : known(handChoice(world, key));
+  const own = known(key === 'all' ? handNorm(all) : handChoice(mine, key));
+  const follows = worldOwn ?? known(handNorm(all)) ?? worldAll;
+  const label = (m) => (m ? loc(`DICER.RollFilters.HandMode.${m}`) : loc(unset));
+  const pick = (name, value, first) => h('td', {}, [select(name, value, first, modes, 'HandMode')]);
+  const worldFirst = key !== 'all' ? { value: '', label: loc('DICER.RollFilters.HandAsAll') } : unset ? { value: '', label: loc(unset) } : null;
   return [
-    pick(`mine.hand.${key}`, own ?? '', { value: '', label: fmt('DICER.RollFilters.Default', { mode: loc(`DICER.RollFilters.HandMode.${follows}`) }) }),
-    // the world's "All rolls" is always a mode; a kind may follow it
-    ...(isGM ? [pick(`world.hand.${key}`, worldOwn ?? '', key === 'all' ? null : { value: '', label: loc('DICER.RollFilters.HandAsAll') })] : []),
+    pick(`mine.hand.${key}`, own ?? '', { value: '', label: fmt('DICER.RollFilters.Default', { mode: label(follows) }) }),
+    // the world's "All rolls" is always a mode (unless `unset`); a kind may follow it
+    ...(isGM ? [pick(`world.hand.${key}`, worldOwn ?? '', worldFirst)] : []),
   ];
 }
 
 /**
  * The form's rows: "All rolls" (Roll by hand only), then one per kind, with the player's selects
  * and (for a GM) the world default's. `all`: the player's own "All rolls" (the handRolls setting).
+ * `hand`: true, false, or the "Roll by hand" column's options ({modes, unset, intro}).
  */
 export function buildForm(mine, world, isGM, all = '', { hand = true } = {}) {
+  const handOpts = hand && typeof hand === 'object' ? hand : {};
   const def = (k) => loc(`DICER.RollFilters.Mode.${world[k] ?? 'show'}`);
   const head = (kind) =>
     h('th', { scope: 'row' }, [
       h('span', { text: loc(`DICER.RollFilters.Kind.${kind}.Name`) }),
       h('small', { class: 'dicer-hint', text: loc(`DICER.RollFilters.Kind.${kind}.Hint`) }),
     ]);
-  const cells = (key) => (hand ? handCells(key, mine, world, isGM, all) : []);
+  const cells = (key) => (hand ? handCells(key, mine, world, isGM, all, handOpts) : []);
   const rows = [
     ...(hand ? [h('tr', {}, [head('all'), h('td', {}), ...(isGM ? [h('td', {})] : []), ...cells('all')])] : []),
     ...FILTER_KINDS.map((kind) =>
@@ -103,7 +109,7 @@ export function buildForm(mine, world, isGM, all = '', { hand = true } = {}) {
   const big = (scope, value) => h('input', { type: 'number', name: `${scope}.bigDice`, min: '1', max: '200', step: '1', value: String(value ?? ''), placeholder: String(world.bigDice ?? BIG_DICE) });
   return h('form', { class: 'dicer-roll-filters' }, [
     h('p', { class: 'dicer-hint', text: loc('DICER.RollFilters.Intro') }),
-    ...(hand ? [h('p', { class: 'dicer-hint', text: loc('DICER.RollFilters.HandIntro') })] : []),
+    ...(hand ? [h('p', { class: 'dicer-hint', text: loc(handOpts.intro ?? 'DICER.RollFilters.HandIntro') })] : []),
     h('table', {}, [
       h('thead', {}, [
         h('tr', {}, [

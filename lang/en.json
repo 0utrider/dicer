@@ -1623,7 +1623,7 @@
       "NeedsDsn": "Dicer needs Dice So Nice: enable it in Manage Modules.",
       "CritScenes": "Dicer crit scenes",
       "EditorPreviewHint": "A picture of this die in your look. Throw to see the dice roll on the table.",
-      "RollFiltersHint": "Choose which rolls you see as 3D dice: initiative, table rolls, rolls during combat, damage, other players' rolls, secret rolls and big rolls. The GM sets the world default.",
+      "RollFiltersHint": "Choose which rolls you see as 3D dice: initiative, table rolls, rolls during combat, damage, other players' rolls, secret rolls and big rolls. Also which rolls you throw by hand. The GM sets the world default.",
       "Surface": {
         "felt": "Felt",
         "wood": "Wood",
@@ -1695,7 +1695,14 @@
         "Name": "Dicer damage looks",
         "Hint": "Damage dice wear Dicer's look for their damage type (fire, cold, electricity, void and the rest, in PF2e and dnd5e) and land with its effect and sound. The GM can still change each type in Dice So Nice's Dice Roles window. Off: Dice So Nice's own damage colours."
       },
-      "SettingsCarried": "Dicer carried {count} of your Dicer 1 settings over to Dice So Nice (dice limit, ghost dice, hide time, extra dice, sounds and table surface)."
+      "SettingsCarried": "Dicer carried {count} of your Dicer 1 settings over to Dice So Nice (dice limit, ghost dice, hide time, extra dice, sounds and table surface).",
+      "Rolling": {
+        "HandDsn": "As in Dice So Nice",
+        "HandIntro": "Roll by hand: Dice So Nice's interactive throws, where you grab your own dice and throw them onto the table. \"All rolls\" sets it for every roll you make: Off, Always, or as your Dice So Nice settings say. A kind of roll can have its own choice, which wins over \"All rolls\" (initiative Off while everything else is thrown, say). A roll of several kinds is Off when any of them is Off. Private and blind rolls always roll for you. While the GM requires rolling by hand, every roll is thrown, except the kinds the world default sets to Off. The GM must allow interactive throws in Dice So Nice's settings.",
+        "AllowedHint": "Players who may throw their own dice (Dice So Nice's interactive throws). Everyone else's dice roll for them, whatever their Dice So Nice settings say.",
+        "RequiredHint": "Players allowed to roll by hand always do, whatever they chose under Roll filters or in Dice So Nice. A kind of roll the world default there sets to Off is exempt. Needs interactive throws allowed in Dice So Nice's settings.",
+        "FollowUpsHint": "A roll that starts within 3 seconds of your hand throw landing (a flat check, an automatic damage roll) rolls for you, with no second throw. Also applies when the GM requires hand rolls."
+      }
     }
   }
 }
