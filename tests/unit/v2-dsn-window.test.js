@@ -12,7 +12,7 @@ function openWindow(document, { role = 'basic', saved, form = saved() } = {}) {
   const scope = { document, roleBuffers: { [role]: form }, built: { [role]: 'x' } };
   const app = {
     rendered: true,
-    element: { querySelector: () => ({}) },
+    element: { isConnected: true, querySelector: () => ({}) },
     systemSettingsDialogList: [],
     lookDocument: document,
     currentRole: role,
@@ -80,6 +80,14 @@ describe('open 3D Dice Settings windows', () => {
     await refreshDsnWindows(user());
     expect(app._rebuildAppearanceTabs).not.toHaveBeenCalled();
     expect(app.scope.roleBuffers).toHaveProperty('basic');
+  });
+
+  it('skip one that another window took off the page', async () => {
+    const u = user();
+    const app = openWindow(u, { saved: look(u) });
+    app.element.isConnected = false;
+    await refreshDsnWindows(u);
+    expect(app._rebuildAppearanceTabs).not.toHaveBeenCalled();
   });
 
   it('wait for a save under way', async () => {

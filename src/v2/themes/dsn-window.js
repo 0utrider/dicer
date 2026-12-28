@@ -2,8 +2,8 @@
  * Dice So Nice's open 3D Dice Settings windows, so that a look Dicer writes shows in them at once.
  * Without this they keep the old look, and pressing Save there puts it back.
  *
- * The user, actor and role windows share one element id, and foundry.applications.instances keeps
- * only the last of them, so they are collected as they render.
+ * They are collected as they render. The user, actor and role windows share one element id, so opening
+ * one takes the other off the page; the one taken off still says it is rendered.
  */
 const windows = new Set();
 let queue = Promise.resolve();
@@ -15,7 +15,7 @@ export function registerDsnWindows(hooks = globalThis.Hooks) {
 /** Loads the saved look into one window the way its own Reset does; its Undo brings the old one back. */
 async function reload(app, document, role) {
   await Promise.allSettled([app._lookChange, app._saving]);
-  if (!app.rendered) return void windows.delete(app);
+  if (!app.rendered || !app.element?.isConnected) return void windows.delete(app);
   const scope = app._scopes.get(document);
   if (!scope) return;
   const forget = () => {
