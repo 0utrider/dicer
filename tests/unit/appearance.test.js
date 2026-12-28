@@ -619,12 +619,14 @@ describe('numbers.size and numbers.weight', () => {
     expect(normalizeAppearance({ numbers: { fill: 'paint', depth: 0.3 } }).numbers).toMatchObject({ size: 1, weight: 0 });
     for (const l of Object.values(LOOKS)) expect(normalizeAppearance(l.appearance ?? l).numbers).toMatchObject({ size: 1, weight: 0 });
   });
-  test('in-range values are kept; out-of-range or non-numeric read as the default', () => {
+  test('in-range values are kept; out-of-range go to the nearest limit; non-numeric read as the default', () => {
     expect(normalizeAppearance({ numbers: { size: 0.6, weight: -1 } }).numbers).toMatchObject({ size: 0.6, weight: -1 });
     expect(normalizeAppearance({ numbers: { size: 1.4, weight: 1 } }).numbers).toMatchObject({ size: 1.4, weight: 1 });
-    for (const bad of [0.5, 1.5, NaN, Infinity, '1.2', null, true])
+    expect(normalizeAppearance({ numbers: { size: 0.5, weight: -1.1 } }).numbers).toMatchObject({ size: 0.6, weight: -1 });
+    expect(normalizeAppearance({ numbers: { size: 1.6, weight: 1.1 } }).numbers).toMatchObject({ size: 1.4, weight: 1 });
+    for (const bad of [NaN, Infinity, '1.2', null, true])
       expect(normalizeAppearance({ numbers: { size: bad } }).numbers.size).toBe(1);
-    for (const bad of [-1.1, 1.1, NaN, '0.5', null])
+    for (const bad of [NaN, '0.5', null])
       expect(normalizeAppearance({ numbers: { weight: bad } }).numbers.weight).toBe(0);
   });
   test('uniforms, not defines: the program key ignores them; the material key does not', () => {
@@ -665,7 +667,9 @@ describe('numbers.offsetY', () => {
     for (const l of Object.values(LOOKS)) expect(normalizeAppearance(l.appearance ?? l).numbers.offsetY).toBe(0);
     expect(normalizeAppearance({ numbers: { offsetY: -0.5 } }).numbers.offsetY).toBe(-0.5);
     expect(normalizeAppearance({ numbers: { offsetY: 0.18 } }).numbers.offsetY).toBe(0.18);
-    for (const bad of [-0.51, 0.51, NaN, Infinity, '0.1', null, true])
+    expect(normalizeAppearance({ numbers: { offsetY: -0.51 } }).numbers.offsetY).toBe(-0.5);
+    expect(normalizeAppearance({ numbers: { offsetY: 0.51 } }).numbers.offsetY).toBe(0.5);
+    for (const bad of [NaN, Infinity, '0.1', null, true])
       expect(normalizeAppearance({ numbers: { offsetY: bad } }).numbers.offsetY).toBe(0);
   });
   test('a uniform, not a define: the program key ignores it, the material key does not', () => {

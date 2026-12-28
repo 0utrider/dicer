@@ -349,7 +349,7 @@ export function createResinMaterial(DiceMaterial, type) {
       defaultValue: d.density,
       min: 0,
       max: 100,
-      step: 5,
+      step: 1,
       showIf: { inside: filled },
     });
     material.addSettingBoolean({
@@ -392,7 +392,7 @@ export function createResinMaterial(DiceMaterial, type) {
       defaultValue: d.extraDensity,
       min: 0,
       max: 100,
-      step: 5,
+      step: 1,
       showIf: { extra: EXTRA_KINDS },
     });
   }
@@ -419,7 +419,7 @@ export function createResinMaterial(DiceMaterial, type) {
     defaultValue: roughness,
     min: 0,
     max: 100,
-    step: 5,
+    step: 1,
   });
 
   addDetailSettings(material, L, V);

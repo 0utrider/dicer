@@ -333,14 +333,17 @@ describe('v2 number size and pip, coin dice', () => {
     expect(Object.keys(big)).toEqual(Object.keys(FONT_SCALE));
   });
 
-  it('knows a theme with bigger numbers is in use, and not once the sizes differ', () => {
+  it('knows a theme with bigger numbers is in use, also once Dice So Nice drops the size, and not once the sizes differ', () => {
     const theme = BUILTIN_THEMES.find((t) => t.appearance.numbers.size !== 1);
     const look = dsnAppearance(theme);
     expect(look.global.fontScale).toBeDefined();
     expect(themeInUse(look, [theme])).toBe(theme.id);
     const plain = structuredClone(look);
     for (const part of Object.values(plain)) delete part.fontScale;
-    expect(themeInUse(plain, [theme])).toBeNull();
+    expect(themeInUse(plain, [theme])).toBe(theme.id);
+    const other = structuredClone(look);
+    for (const part of Object.values(other)) part.fontScale = { ...part.fontScale, d20: 0.4 };
+    expect(themeInUse(other, [theme])).toBeNull();
   });
 
   it('wears the pip d6 and coin d2 dice systems of the themes that use them', () => {

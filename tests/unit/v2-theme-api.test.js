@@ -615,7 +615,7 @@ describe('v2 number size on the table', () => {
       65,
       120,
       null,
-      null,
+      65,
       null,
     ]);
   });

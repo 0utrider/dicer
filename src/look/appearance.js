@@ -59,6 +59,9 @@ function color(v, fallback) {
 }
 const num = (v, min, max, fallback) =>
   typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : fallback;
+// the nearest limit for a number out of range; the fallback only for what is not a number
+const clampNum = (v, min, max, fallback) =>
+  typeof v === 'number' && Number.isFinite(v) ? Math.min(max, Math.max(min, v)) : fallback;
 const pick = (v, list, fallback) => (list.includes(v) ? v : fallback);
 
 /** A look's own trail: `{ element, colors? }` (an element id or 'none'), stored only when valid. */
@@ -203,9 +206,9 @@ export function normalizeAppearance(input) {
         pips: n.pips === true,
         coin: pick(n.coin, COINS, 'numbers'),
         // glyph scale and stroke weight (engrave.js uNum); the defaults draw exactly as before
-        size: num(n.size, 0.6, 1.4, 1),
-        weight: num(n.weight, -1, 1, 0),
-        offsetY: num(n.offsetY, -0.5, 0.5, 0), // vertical shift in face units, positive up (engrave.js uNum)
+        size: clampNum(n.size, 0.6, 1.4, 1),
+        weight: clampNum(n.weight, -1, 1, 0),
+        offsetY: clampNum(n.offsetY, -0.5, 0.5, 0), // vertical shift in face units, positive up (engrave.js uNum)
         // an outline around the numbers (extras/outline.js): stored only with a colour, width 0..1 of the widest
         ...(outline && { outline, outlineWidth: num(n.outlineWidth, 0, 1, 0.8) }),
         // the contrast ratio the numbers must reach (contrast.js): stored only from 1.5 up, else automatic

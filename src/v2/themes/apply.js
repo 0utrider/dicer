@@ -27,7 +27,7 @@ function sameLook(theme, mine) {
     else if (!(key in UNSET) && !equal(value, mine[key])) return false;
   }
   const scale = (look) => JSON.stringify(look.fontScale ?? FONT_SCALE);
-  if (scale(theme) !== scale(mine)) return false;
+  if (mine.fontScale !== undefined && scale(theme) !== scale(mine)) return false;
   const ink = INK_SETTING_DEFAULTS[theme.labelInk] ?? {};
   return (
     Object.entries(UNSET).every(([k, unset]) => equal(theme[k] ?? unset, mine[k] ?? unset)) &&
@@ -47,6 +47,16 @@ export function themeInUse(appearance, themes = themesFor(), prefer = null) {
   const first = prefer && themes.find((t) => t.id === prefer);
   if (first && fits(first)) return first.id;
   return themes.find(fits)?.id ?? null;
+}
+
+export function lostScale(theme, appearance) {
+  const patch = {};
+  for (const [scope, slot] of Object.entries(dsnAppearance(theme))) {
+    const mine = appearance?.[scope];
+    if (slot?.fontScale && mine && typeof mine === 'object' && mine.fontScale === undefined)
+      patch[scope] = { fontScale: slot.fontScale };
+  }
+  return Object.keys(patch).length ? patch : null;
 }
 
 /** Whether the main look is this theme's; single dice may have been changed since. */

@@ -284,7 +284,7 @@ export function createBodyMaterial(DiceMaterial, type) {
     defaultValue: roughnessDefault(type),
     min: 0,
     max: 100,
-    step: 5,
+    step: 1,
   });
   if (type === 'iridescent')
     material.addSettingBoolean({ id: 'streaks', name: L('Body.LayerLines'), defaultValue: true });

@@ -5,7 +5,7 @@ import {
   readUserLooks,
   shouldMirror,
 } from '../../compat/user-looks.js';
-import { applyAppearance, DSN, themeInUse, useTheme, wears } from './apply.js';
+import { applyAppearance, DSN, lostScale, themeInUse, useTheme, wears } from './apply.js';
 import { LOOK_VERSION } from './dsn-look.js';
 import { loadTheme, themeById, themesFor } from './library.js';
 
@@ -154,7 +154,12 @@ export function createChoice({
     const user = getUser();
     const id = chosenId(user);
     const theme = id && themeById(id, user);
-    if (!theme || wears(theme, lookOf(user))) return;
+    if (!theme) return;
+    if (wears(theme, lookOf(user))) {
+      const patch = lostScale(theme, lookOf(user));
+      if (patch) await user.setFlag(DSN, 'appearance', patch);
+      return;
+    }
     await clearRecord();
     await forget();
   }
@@ -249,7 +254,8 @@ export function registerThemeSettings(choice, settings = globalThis.game.setting
     config: false,
     type: String,
     default: 'default',
-    onChange: (id) => {
+    onChange: (id, options, userId) => {
+      if (userId && userId !== globalThis.game?.user?.id) return;
       if (settings.get(MODULE, 'theme') !== id) return;
       choice.onSetting(id);
     },

@@ -218,7 +218,7 @@ export function addDetailSettings(material, L, V) {
     defaultValue: d.glowIntensity,
     min: 0,
     max: 300,
-    step: 5,
+    step: 1,
   });
   material.addSettingSeparator({ name: L('Edges.Strip') });
   material.addSettingHTML({ name: hint(V('StripHint')) });
@@ -240,7 +240,7 @@ export function addDetailSettings(material, L, V) {
     defaultValue: d.stripStrength,
     min: 0,
     max: 100,
-    step: 5,
+    step: 1,
     showIf: styled,
   });
   material.addSettingRange({
@@ -249,7 +249,7 @@ export function addDetailSettings(material, L, V) {
     defaultValue: d.stripWidth,
     min: 0,
     max: 100,
-    step: 5,
+    step: 1,
     showIf: styled,
   });
   return material;

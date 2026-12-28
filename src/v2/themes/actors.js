@@ -93,17 +93,48 @@ function dieType(die) {
   return d && d !== 'd' && !/^d?\d+$/.test(d) ? `d${d}` : `d${die.faces}`;
 }
 
-function isBasic(die, dice3d) {
+function roleOf(die, dice3d) {
   try {
-    const role = dice3d.DiceFactory.detectRole({
+    return dice3d.DiceFactory.detectRole({
       options: die.options ?? {},
       termModifiers: die.modifiers ?? [],
       termDenomination: die.denomination,
     });
-    return role === 'basic';
   } catch {
-    return !die.options?.flavor;
+    return die.options?.flavor ? null : 'basic';
   }
+}
+
+const readSetting = (key) => {
+  try {
+    return globalThis.game?.settings?.get(DSN, key);
+  } catch {
+    return undefined;
+  }
+};
+
+const roleScopeOf = (doc, role) => {
+  const scopes = doc?.getFlag?.(DSN, 'roleAppearance');
+  return isObj(scopes?.[role]) ? scopes[role] : null;
+};
+
+export function roleSlot(
+  role,
+  type,
+  { dice3d, user, actor, world = readSetting('roleScopes') } = {},
+) {
+  if (!role || role === 'basic') return null;
+  const def = dice3d?.getRole?.(role) ?? dice3d?.DiceFactory?.getRole?.(role);
+  const layers = [def?.defaults, isObj(world) ? world[role] : null];
+  if (def?.customizable) layers.push(roleScopeOf(user, role), roleScopeOf(actor, role));
+  let slot = null;
+  for (const layer of layers) {
+    for (const scope of [layer?.global, layer?.[type]]) {
+      if (!isObj(scope) || !Object.keys(scope).length) continue;
+      slot = { ...slot, ...scope };
+    }
+  }
+  return slot;
 }
 
 /** Dresses a roll on this screen just before DsN draws it; nothing is saved. */
@@ -129,8 +160,18 @@ export function dressRoll(
     const type = dieType(die);
     // a die may name a whole Dicer look, as Dicer 1 let it
     if (isDicerLook(own)) die.options.appearance = sizedRollLook(convertLook(own), type);
-    else if (own || die.options?.colorset || !isBasic(die, dice3d)) continue;
-    else if (look) {
+    else if (own || die.options?.colorset) continue;
+    else if (roleOf(die, dice3d) !== 'basic') {
+      const role = roleOf(die, dice3d);
+      const slot =
+        roleSlot(role, type, { dice3d, user: context.user, actor }) ??
+        (look ? (look[type] ?? look.global) : isObj(worn?.[type]) ? worn[type] : worn?.global);
+      const pct = dieFontScaleOf(slot, type);
+      if (pct) {
+        die.options ??= {};
+        die.options.appearance = { dieFontScale: pct };
+      }
+    } else if (look) {
       die.options ??= {};
       die.options.appearance = sizedRollLook(look[type] ?? look.global, type);
     } else {
