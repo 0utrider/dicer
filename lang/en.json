@@ -1680,6 +1680,20 @@
         "Stub": "This theme loads when you pick it.",
         "LoadFailed": "{name} could not be loaded."
       },
+      "ThemeUi": {
+        "DieHint": "Only your {target} dice wear this theme. Dice So Nice keeps it as that die's look, and your other dice stay as they are.",
+        "RoleHint": "Your rolls of this kind ({target}) wear this theme. Dice So Nice keeps it as your look for that roll role, under Dice Roles in its settings.",
+        "ActorHint": "Rolls made as this character ({target}) wear this theme, for everyone at the table.",
+        "InUseHere": "Used here",
+        "ClearHint": "Stop using any theme here: these dice go back to your own dice look.",
+        "UsedFor": "{name} is now used for {target}.",
+        "ExportWorld": "Export the world's themes",
+        "NoWorldThemes": "This world has no themes of its own to export.",
+        "ImportHint": "Import themes from a Dicer theme file. They become your own themes and Dice So Nice profiles.",
+        "ImportedProfiles": "Saved as Dice So Nice profiles: {names}.",
+        "ThemedGhostHint": "Ghost dice, shown for rolls you can't read, wear the roller's own dice look instead of neutral grey. Their numbers stay blank, but the look shows who rolled. Needs Dice So Nice's ghost dice setting.",
+        "DiceLookButtonHint": "Show a Dice look button in the header of the sheets of actors you own. It opens Dicer's theme browser for that actor, beside Dice So Nice's own button."
+      },
       "Effects": {
         "trail": "Elemental trail",
         "impact-sparks": "Impact sparks"
