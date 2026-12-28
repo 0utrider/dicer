@@ -5,6 +5,7 @@ import {
   catching,
   needOf,
   physicsResolver,
+  sweepLeftovers,
   thrownBy,
   throwable,
   throwByHand,
@@ -271,5 +272,58 @@ describe('v2 physics decides the result: hand throws', () => {
     expect(thrownBy({ rolls: [{ dice: [], options: {} }] })).toBe(null);
     const get = (_k, fallback) => fallback;
     expect(handRequest(message('hand'), { user: { id: 'u1' }, get, mode: 'hand' })).toBe(false);
+  });
+});
+
+describe('v2 physics decides the result: dice left on the table', () => {
+  it('remembers the dice it puts down and forgets them once cleared', async () => {
+    globalThis.foundry = { utils: { randomID: () => 'x' }, applications: { api: {} } };
+    const user = flagDoc('u1');
+    let n = 0;
+    const game = {
+      user,
+      i18n: { localize: (k) => k },
+      dice3d: {
+        canInteract: true,
+        box: {},
+        persistent: {
+          spawn: vi.fn(async () => ({ id: ++n, userData: { persistentId: `p${n}` } })),
+          remove: vi.fn(),
+        },
+      },
+    };
+    const wait = vi.fn();
+    const result = throwByHand(new Map([[20, 1]]), { game, wait });
+    await vi.waitFor(() => expect(catching()).toBe(true));
+    expect(user.getFlag('dicer', 'tableDice')).toEqual(['p1']);
+    catchThrow(
+      {
+        author: { id: 'u1' },
+        flags: { 'dice-so-nice': { persistent: true } },
+        rolls: [{ dice: [{ faces: 20, results: [{ result: 5, active: true }] }] }],
+      },
+      user,
+    );
+    await result;
+    wait.mock.calls[0][0]();
+    await vi.waitFor(() => expect(user.getFlag('dicer', 'tableDice')).toEqual([]));
+    delete globalThis.foundry;
+  });
+
+  it('takes leftovers off the table and out of the saved dice on load', async () => {
+    const user = flagDoc('u1', {
+      dicer: { tableDice: ['p1'] },
+      'dice-so-nice': { persistentDice: [{ persistentId: 'p1' }, { persistentId: 'mine' }] },
+    });
+    const remove = vi.fn();
+    const n = await sweepLeftovers(
+      { user, dice3d: { persistent: { remove } } },
+      { wait: async () => {} },
+    );
+    expect(n).toBe(1);
+    expect(user.getFlag('dice-so-nice', 'persistentDice')).toEqual([{ persistentId: 'mine' }]);
+    expect(remove).toHaveBeenCalledWith(['p1']);
+    expect(user.getFlag('dicer', 'tableDice')).toBeUndefined();
+    expect(await sweepLeftovers({ user, dice3d: {} })).toBe(0);
   });
 });

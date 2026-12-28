@@ -5,6 +5,36 @@ export const PHYSICS = 'dicerPhysics';
 export const FAIR = Object.freeze([4, 6, 8, 10, 12, 20, 100]);
 export const CLEAR_MS = 1500;
 export const handDice = new WeakSet();
+export const TABLE_FLAG = 'tableDice';
+
+const idsOf = (meshes) => meshes.map((m) => m.userData?.persistentId).filter(Boolean);
+
+async function remember(user, ids, add) {
+  const had = user?.getFlag?.('dicer', TABLE_FLAG) ?? [];
+  const next = add ? [...new Set([...had, ...ids])] : had.filter((id) => !ids.includes(id));
+  if (next.length === had.length && next.every((id, i) => id === had[i])) return;
+  await user.setFlag('dicer', TABLE_FLAG, next);
+}
+
+export async function sweepLeftovers(
+  game,
+  { wait = (ms) => new Promise((r) => setTimeout(r, ms)) } = {},
+) {
+  const user = game.user;
+  const ids = user?.getFlag?.('dicer', TABLE_FLAG) ?? [];
+  if (!ids.length) return 0;
+  const saved = user.getFlag(DSN, 'persistentDice');
+  if (Array.isArray(saved) && saved.some((d) => ids.includes(d.persistentId)))
+    await user.setFlag(
+      DSN,
+      'persistentDice',
+      saved.filter((d) => !ids.includes(d.persistentId)),
+    );
+  await wait(3000);
+  game.dice3d?.persistent?.remove?.(ids);
+  await user.unsetFlag('dicer', TABLE_FLAG);
+  return ids.length;
+}
 
 export const throwable = (term) =>
   /^d\d+$/.test(String(term?.denomination ?? '')) &&
@@ -102,13 +132,16 @@ export async function throwByHand(need, { game = globalThis.game, wait = setTime
     console.warn('dicer: cannot put the dice on the table', err);
   }
   const meshes = spawned.filter(Boolean);
-  const clear = () =>
-    persistent.remove?.(meshes.map((m) => m.userData?.persistentId).filter(Boolean));
+  const clear = () => {
+    persistent.remove?.(idsOf(meshes));
+    remember(game.user, idsOf(meshes), false).catch(() => {});
+  };
   if (meshes.length < spawned.length || !meshes.length) {
     if (meshes.length) clear();
     return null;
   }
   for (const mesh of meshes) handDice.add(mesh);
+  await remember(game.user, idsOf(meshes), true).catch(() => {});
   select(dice3d, meshes);
   let dialog = null;
   const got = await new Promise((resolve) => {
@@ -166,6 +199,11 @@ export function registerPhysics(
   hooks = globalThis.Hooks,
   { mode, game = () => globalThis.game, CONFIG = () => globalThis.CONFIG },
 ) {
+  hooks.once('diceSoNiceReady', () => {
+    sweepLeftovers(game()).catch((err) =>
+      console.warn('dicer: cannot clear the dice left on the table', err),
+    );
+  });
   hooks.once('ready', () => {
     try {
       const entry = CONFIG().Dice?.fulfillment?.methods?.[METHOD];
