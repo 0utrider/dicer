@@ -9,6 +9,7 @@ import {
   landingLines,
   landingOf,
 } from '../../src/v2/themes/damage.js';
+import { DAMAGE_THEMES as DAMAGE_THEMES_V1 } from '../../src/effects/damage-themes.js';
 
 const fakeDice3d = () => {
   const roles = new Map([
@@ -37,6 +38,18 @@ describe('Dicer`s built-in damage looks', () => {
     expect(builtinDamageTheme(`${BUILTIN_PREFIX}acid`).appearance.interior.type).toBe('liquid');
     expect(builtinDamageTheme('fire')).toBeNull();
     expect(builtinDamageTheme(`${BUILTIN_PREFIX}nope`)).toBeNull();
+  });
+
+  it('tunes five looks so they read on Dice So Nice as they did in Dicer 1', () => {
+    const look = (key) => builtinDamageTheme(`${BUILTIN_PREFIX}${key}`).appearance;
+    expect(look('physical').body).toMatchObject({ color: '#b4bbc3', finish: 'polished', roughness: 0.2 });
+    expect(look('physical').edges.strip).toMatchObject({ style: 'paint', color: '#4a5057', strength: 0.5 });
+    expect(look('vitality').numbers).toMatchObject({ fill: 'gold', color: '#b8892a', contrast: false });
+    expect(look('precision').body).toMatchObject({ type: 'marble', color: '#4a0606', color2: '#e31c1c' });
+    expect(look('electricity').body.color).toBe('#6a68c8');
+    expect(look('electricity').interior.type).toBe('storm');
+    expect(look('fire').numbers).toMatchObject({ color: '#fff0c8', outline: '#1a0602' });
+    expect(look('acid')).toBe(DAMAGE_THEMES_V1.acid.appearance);
   });
 
   it('dresses Dice So Nice`s roles and adds a role for a type it lacks', () => {

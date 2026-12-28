@@ -13,8 +13,15 @@ export const DAMAGE_THEMES = new Map();
 export const BUILTIN_PREFIX = 'dicer-damage.';
 const ELEMENTAL = Object.freeze({ fire: 'fire', cold: 'frost', electricity: 'storm' });
 const PHYSICAL = Object.freeze({ slashing: 'hack', piercing: 'skewer', bludgeoning: 'punch' });
-const LINED = Object.freeze({
-  fire: { color: '#fff0c8', outline: '#1a0602', outlineWidth: 1 },
+const TUNED = Object.freeze({
+  fire: { numbers: { color: '#fff0c8', outline: '#1a0602', outlineWidth: 1 } },
+  physical: {
+    body: { color: '#b4bbc3', finish: 'polished', roughness: 0.2 },
+    edges: { strip: { style: 'paint', color: '#4a5057', strength: 0.5 } },
+  },
+  vitality: { numbers: { color: '#b8892a', contrast: false } },
+  precision: { body: { color: '#4a0606' } },
+  electricity: { body: { color: '#6a68c8' } },
 });
 const builtins = new Map();
 
@@ -25,15 +32,20 @@ export function builtinDamageTheme(id) {
   if (!row) return null;
   if (!builtins.has(key)) {
     const inside = ELEMENTAL[key];
-    const lined = LINED[key];
+    const tuned = TUNED[key];
+    const a = row.appearance;
     const appearance =
-      inside || lined
+      inside || tuned
         ? normalizeAppearance({
-            ...row.appearance,
-            ...(inside ? { interior: { ...row.appearance.interior, type: inside } } : {}),
-            ...(lined ? { numbers: { ...row.appearance.numbers, ...lined } } : {}),
+            ...a,
+            ...(inside ? { interior: { ...a.interior, type: inside } } : {}),
+            ...(tuned?.numbers ? { numbers: { ...a.numbers, ...tuned.numbers } } : {}),
+            ...(tuned?.body ? { body: { ...a.body, ...tuned.body } } : {}),
+            ...(tuned?.edges
+              ? { edges: { ...a.edges, ...tuned.edges, strip: { ...a.edges.strip, ...tuned.edges.strip } } }
+              : {}),
           })
-        : row.appearance;
+        : a;
     builtins.set(key, Object.freeze({ id, name: typeLabel(key), appearance }));
   }
   return builtins.get(key);
