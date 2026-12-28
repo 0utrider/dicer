@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   BUILTIN_PREFIX,
+  DAMAGE_THEMES,
+  LANDING_ID,
   builtinDamageMap,
   builtinDamageTheme,
   createDamageThemes,
   landingLines,
+  landingOf,
 } from '../../src/v2/themes/damage.js';
 
 const fakeDice3d = () => {
@@ -72,17 +75,49 @@ describe('Dicer`s built-in damage looks', () => {
     expect(dice3d.roles.get('fire').defaults).toEqual(builtIn);
   });
 
-  it('lands each type with its effect and sound, physical types with their own sound', () => {
+  it('lands each type through one Dicer line, cold and ice together', () => {
     const lines = landingLines();
     const fire = lines.filter((l) => l.roles.includes('fire'));
-    expect(fire.map((l) => l.specialEffect)).toEqual(['Dicer.embers', 'PlaySoundCustom']);
-    expect(fire[1].options.path).toMatch(/fx\/blaze\.ogg$/);
-    const cold = lines.find((l) => l.roles.includes('ice'));
-    expect(cold.roles).toEqual(['cold', 'ice']);
-    const slash = lines.filter((l) => l.roles.includes('slashing'));
-    expect(slash).toHaveLength(1);
-    expect(slash[0].options.path).toMatch(/fx\/hack\.ogg$/);
-    const acid = lines.find((l) => l.roles.includes('acid') && l.specialEffect === 'Dicer.smoke');
-    expect(acid.options.color).toBe('#7dff2a');
+    expect(fire).toEqual([
+      { diceType: '*', roles: ['fire'], onResult: ['*'], specialEffect: LANDING_ID, options: { type: 'fire' } },
+    ]);
+    expect(lines.find((l) => l.roles.includes('ice')).roles).toEqual(['cold', 'ice']);
+  });
+
+  it('lands with the effect and sound of the look a type wears, physical types with their own sound', () => {
+    DAMAGE_THEMES.clear();
+    expect(landingOf('fire')).toEqual({ effect: expect.objectContaining({ id: 'embers' }), sound: 'blaze' });
+    expect(landingOf('slashing').sound).toBe('hack');
+    expect(landingOf('acid').effect.color).toBe('#7dff2a');
+  });
+
+  it('lands nothing of Dicer`s when an add-on theme dresses the type (#33)', () => {
+    const find = (id) => (id === 'my-module.fire' ? { id, appearance: {} } : null);
+    DAMAGE_THEMES.set('fire', 'my-module.fire');
+    expect(landingOf('fire', { find })).toBeNull();
+    DAMAGE_THEMES.set('fire', 'my-module.not-registered');
+    expect(landingOf('fire', { find }).sound).toBe('blaze');
+    DAMAGE_THEMES.set('slashing', 'cold');
+    expect(landingOf('slashing', { find }).sound).toBe('hack');
+    DAMAGE_THEMES.set('fire', `${BUILTIN_PREFIX}cold`);
+    expect(landingOf('fire', { find }).effect).toEqual(landingOf('cold', { find }).effect);
+    DAMAGE_THEMES.clear();
+  });
+
+  it('keeps Dicer`s look for an id that finds no theme, and takes Dicer 1 ids (#34)', () => {
+    const dice3d = fakeDice3d();
+    const damage = createDamageThemes(dice3d, { find: () => null, defaults: builtinDamageMap() });
+    damage.refresh();
+    const look = () => JSON.stringify(dice3d.roles.get('fire').defaults);
+    const dicer = look();
+    damage.set({ fire: 'my-module.not-registered' });
+    expect(look()).toBe(dicer);
+    damage.set({ fire: 'fire' });
+    expect(look()).toBe(dicer);
+    damage.set({ fire: 'cold' });
+    expect(look()).not.toBe(dicer);
+    damage.set({ fire: null });
+    expect(look()).toBe(dicer);
+    DAMAGE_THEMES.clear();
   });
 });

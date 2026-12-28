@@ -19,6 +19,7 @@ import {
   createThemeFinder,
   registerKeptRules,
   registerReactions,
+  registerLanding,
   themeReplaces,
 } from './effects/reactions.js';
 import { needsKeptLine, registerRulesMigration } from './effects/rules-migration.js';
@@ -87,6 +88,7 @@ export function onDiceSoNiceReady(dice3d) {
   try {
     registerEffects(dice3d, DiceSFX, { replaced: themeReplaces(finder) });
     registerKeptRules(dice3d, DiceSFX, { voices, withLine: needsKeptLine() });
+    registerLanding(dice3d, DiceSFX, { voices });
   } catch (err) {
     console.error('dicer: cannot register the effects', err);
   }

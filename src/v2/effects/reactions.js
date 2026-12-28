@@ -3,7 +3,7 @@ import { matchRule, normalizeRules } from '../../effects/rules.js';
 import { DIE_EFFECTS } from '../../effects/library/die-effects.js';
 import { BURST_CAP } from '../../effects/library/bursts.js';
 import { REACTIONS_SETTING, settingDefaults } from '../materials/defaults.js';
-import { damageThemeId } from '../themes/damage.js';
+import { damageThemeId, LANDING_ID, landingOf } from '../themes/damage.js';
 import { dsnLook } from '../themes/dsn-look.js';
 import { tableThemes } from '../themes/library.js';
 import { GROUP } from '../sounds/register.js';
@@ -352,6 +352,34 @@ export const KEPT_LINE = Object.freeze({ diceType: '*', onResult: ['*'], special
 export function registerKeptRules(dice3d, DiceSFX, { voices = null, withLine = false } = {}) {
   dice3d.addSFXMode(keptRulesClass(DiceSFX, { voices }));
   if (withLine) dice3d.addSFXDefaults([{ ...KEPT_LINE, onResult: [...KEPT_LINE.onResult] }]);
+}
+
+const ROLE_TYPE = Object.freeze({ ice: 'cold' });
+
+export function landingClass(DiceSFX, { voices = null, landing = landingOf } = {}) {
+  return class extends runningClass(DiceSFX) {
+    static id = LANDING_ID;
+    static specialEffectName = 'DICER.V2.Effects.Landing';
+    static picture = pictureOf('celebrate');
+
+    async play(options = this.options) {
+      this.running = [];
+      const role = this.dicemesh?.die?.role;
+      const type = options?.type ?? ROLE_TYPE[role] ?? role;
+      const now = typeof type === 'string' ? landing(type) : null;
+      if (!now) return this.settle();
+      const sound = now.sound ? voices?.effectSound({ builtin: now.sound }) : null;
+      if (sound) this.playSound(sound, focusGain());
+      const mod = Object.hasOwn(EFFECTS, now.effect?.id) ? EFFECTS[now.effect.id] : null;
+      const handle = mod && !photosensitive() ? startEffect(this, mod, now.effect) : null;
+      if (handle) this.running.push({ id: mod.id, handle });
+      return this.settle();
+    }
+  };
+}
+
+export function registerLanding(dice3d, DiceSFX, { voices = null } = {}) {
+  dice3d.addSFXMode(landingClass(DiceSFX, { voices }));
 }
 
 export const THEME_TRAIL_ID = 'DicerThemeTrail';

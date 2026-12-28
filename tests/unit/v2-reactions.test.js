@@ -8,6 +8,7 @@ import {
   celebrationReaction,
   celebrationsFor,
   createReactions,
+  landingClass,
   lookKey,
   registerReactions,
   sceneBeside,
@@ -466,5 +467,34 @@ describe('v2 a die in its player`s colour', () => {
     expect(themeOf(dieOf(box, blue), 'd20', idx, users)?.id).toBe('gold-polished');
     expect(themeOf(dieOf(box, blue), 'd20', idx, [])).toBeNull();
     expect(themeOf(dieOf(box, { ...blue, labelColor: '#123456' }), 'd20', idx, users)).toBeNull();
+  });
+});
+
+describe('damage landing', () => {
+  const landed = async (landing, role = 'fire', options = {}) => {
+    const box = board();
+    const dice = dieOf(box, dsnAppearance(theme('galaxy-nebula')).global);
+    dice.die.role = role;
+    const voices = { effectSound: (s) => `fx/${s.builtin}.ogg` };
+    const Landing = landingClass(DiceSFX, { voices, landing });
+    const sfx = new Landing(box, dice, options);
+    const play = vi.spyOn(sfx, 'playSound');
+    return { played: await sfx.play(options), sounds: play.mock.calls.map((c) => c[0]), sfx };
+  };
+
+  it('plays the landing of the look the type wears', async () => {
+    const landing = vi.fn(() => ({ effect: { id: 'embers' }, sound: 'blaze' }));
+    const { sounds, sfx } = await landed(landing, 'fire', { type: 'fire' });
+    expect(landing).toHaveBeenCalledWith('fire');
+    expect(sounds).toEqual(['fx/blaze.ogg']);
+    sfx.destroy();
+  });
+
+  it('plays nothing when an add-on theme dresses the type, and reads ice as cold', async () => {
+    const landing = vi.fn(() => null);
+    const { played, sounds } = await landed(landing, 'ice');
+    expect(landing).toHaveBeenCalledWith('cold');
+    expect(played).toBe(false);
+    expect(sounds).toEqual([]);
   });
 });

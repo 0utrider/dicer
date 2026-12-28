@@ -2,8 +2,6 @@ import { solidLook, dsnAppearance } from './dsn-look.js';
 import { themeById } from './library.js';
 import { DAMAGE_THEMES as DICER_DAMAGE, DEFAULT_DAMAGE_MAP } from '../../effects/damage-themes.js';
 import { normalizeAppearance } from '../../look/appearance.js';
-import { fxSoundUrl } from '../sounds/voices.js';
-import { sfxId } from '../effects/classes.js';
 
 const GROUP = 'DICESONICE.DamageTypes';
 const ROLE_IDS = Object.freeze({ cold: ['cold', 'ice'] });
@@ -41,35 +39,41 @@ export function builtinDamageTheme(id) {
   return builtins.get(key);
 }
 
+export const LANDING_ID = 'DicerDamageLanding';
+
+const plainBuiltin = (id) =>
+  typeof id === 'string' && Object.hasOwn(DICER_DAMAGE, id) ? builtinDamageTheme(`${BUILTIN_PREFIX}${id}`) : null;
+
+export const resolveDamageTheme = (id, find = themeById) =>
+  typeof id === 'string' && id ? (builtinDamageTheme(id) ?? plainBuiltin(id) ?? find(id) ?? null) : null;
+
+const builtinKey = (theme) =>
+  typeof theme?.id === 'string' && theme.id.startsWith(BUILTIN_PREFIX)
+    ? theme.id.slice(BUILTIN_PREFIX.length)
+    : null;
+
+export function landingOf(type, { find = themeById, map = DEFAULT_DAMAGE_MAP } = {}) {
+  const named = resolveDamageTheme(damageThemeId(type), find);
+  const key = named ? builtinKey(named) : map[type];
+  const landing = key ? DICER_DAMAGE[key]?.landing : null;
+  if (!landing) return null;
+  const sound = PHYSICAL[key] ?? PHYSICAL[type] ?? landing.sound?.builtin ?? null;
+  return { effect: landing.effect ?? null, sound };
+}
+
 export const builtinDamageMap = () =>
   new Map(Object.entries(DEFAULT_DAMAGE_MAP).map(([type, id]) => [type, `${BUILTIN_PREFIX}${id}`]));
 
 export function landingLines(map = DEFAULT_DAMAGE_MAP) {
-  const lines = [];
-  for (const [type, id] of Object.entries(map)) {
-    const landing = DICER_DAMAGE[id]?.landing;
-    if (!landing) continue;
-    const roles = ROLE_IDS[type] ?? [type];
-    const effect = landing.effect;
-    if (effect)
-      lines.push({
-        diceType: '*',
-        roles,
-        onResult: ['*'],
-        specialEffect: sfxId(effect.id),
-        options: effect.color ? { color: effect.color } : {},
-      });
-    const sound = PHYSICAL[type] ?? landing.sound?.builtin;
-    if (sound)
-      lines.push({
-        diceType: '*',
-        roles,
-        onResult: ['*'],
-        specialEffect: 'PlaySoundCustom',
-        options: { path: fxSoundUrl(sound) },
-      });
-  }
-  return lines;
+  return Object.entries(map)
+    .filter(([, id]) => DICER_DAMAGE[id]?.landing)
+    .map(([type]) => ({
+      diceType: '*',
+      roles: [...(ROLE_IDS[type] ?? [type])],
+      onResult: ['*'],
+      specialEffect: LANDING_ID,
+      options: { type },
+    }));
 }
 
 export const damageThemeId = (role) =>
@@ -96,7 +100,7 @@ const solidAppearance = (theme) =>
   Object.fromEntries(Object.entries(dsnAppearance(theme)).map(([k, v]) => [k, solidLook(v)]));
 
 export function createDamageThemes(dice3d, { find = themeById, defaults = new Map() } = {}) {
-  const themeOf = (id) => builtinDamageTheme(id) ?? find(id);
+  const themeOf = (id) => resolveDamageTheme(id, find);
   const before = new Map();
   const worn = new Map();
 
@@ -123,8 +127,7 @@ export function createDamageThemes(dice3d, { find = themeById, defaults = new Ma
   }
 
   function apply(type) {
-    const id = DAMAGE_THEMES.get(type) ?? defaults.get(type);
-    const theme = id ? themeOf(id) : null;
+    const theme = themeOf(DAMAGE_THEMES.get(type)) ?? themeOf(defaults.get(type));
     if (worn.get(type) === theme || (!theme && !worn.has(type))) return false;
     dress(type, theme);
     if (theme) worn.set(type, theme);
