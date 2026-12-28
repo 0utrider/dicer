@@ -12,17 +12,22 @@ export function guestsOf(list, messageId, userId) {
   );
 }
 
-export function selectGuests(box, messageId, userId) {
+export function selectGuests(box, messageId, userId, earlier = new Set()) {
   const manager = box?.persistentDiceManager;
   const ids = manager?.selectedPersistentDiceIds;
   if (!(ids instanceof Set)) return 0;
   let added = 0;
+  let changed = false;
   for (const mesh of guestsOf(box.persistentDiceList, messageId, userId)) {
+    if (earlier.has(mesh.id)) {
+      changed = ids.delete(mesh.id) || changed;
+      continue;
+    }
     if (ids.has(mesh.id)) continue;
     ids.add(mesh.id);
     added++;
   }
-  if (added) manager.onSelectionChanged?.();
+  if (added || changed) manager.onSelectionChanged?.();
   return added;
 }
 
@@ -36,21 +41,31 @@ export function selectAllOn(game) {
 
 export function createHandSelect({ game: given, wait = wait0 } = {}) {
   const watching = new Set();
+  const steps = new Map();
   const watch = (messageId) => {
     const game = given ?? globalThis.game;
     if (!messageId || watching.has(messageId) || !selectAllOn(game)) return;
     watching.add(messageId);
+    const earlier = new Set(steps.get(messageId) ?? []);
     let tries = 0;
     let last = -1;
     let same = 0;
+    let guests = [];
     const tick = () => {
       const box = game.dice3d?.box;
-      const count = guestsOf(box?.persistentDiceList, messageId, game.user?.id).length;
-      selectGuests(box, messageId, game.user?.id);
+      guests = guestsOf(box?.persistentDiceList, messageId, game.user?.id);
+      const count = guests.length;
+      selectGuests(box, messageId, game.user?.id, earlier);
       same = count && count === last ? same + 1 : 0;
       last = count;
-      if (++tries < TRIES && same < STABLE) wait(tick, STEP);
-      else watching.delete(messageId);
+      if (++tries < TRIES && same < STABLE) return void wait(tick, STEP);
+      watching.delete(messageId);
+      if (guests.length)
+        steps.set(
+          messageId,
+          guests.map((m) => m.id),
+        );
+      else steps.delete(messageId);
     };
     tick();
   };

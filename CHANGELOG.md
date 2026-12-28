@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Rolling by hand in steps no longer picks up dice you already threw.** When a roll comes in steps (a d20, then its damage), only the new step's dice start selected, so one grab throws them and the dice already on the table keep their result.
+
 ## 2.0.7
 
 - **Natural 20s and 1s have their sound again**, as in Dicer 1: a fanfare with the celebration and a fizzle with the fumble. They follow the "Theme and effect sounds" setting, and a theme with its own natural-20 or natural-1 rule plays its own sound instead.
