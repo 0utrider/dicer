@@ -9,7 +9,7 @@
 - **Save any theme as a Dice So Nice profile** with the new **Save as profile** button in the theme browser. Saving again updates that profile.
 - **Throw a theme from the theme browser** again: **Throw** rolls one of each die in that theme, which only you see.
 - **Dicer's settings windows in Dice So Nice match Dicer's theme editor.** The **Material Settings** and ink settings of Dicer's materials have compact section headers, colour swatches beside their codes, and sliders and checkboxes in Dicer's colours.
-- **Dicer's effects have pictures in Dice So Nice.** In the special effects list, every Dicer effect showed the same wand. Each one now shows a d20 with that effect playing, like Dice So Nice's own.
+- **Dicer's effects have pictures in Dice So Nice.** In the special effects list, every Dicer effect showed the same wand. Each one now shows a d20 with that effect playing, like Dice So Nice's own. The crit scenes have their own heading, **Dicer crit scenes**, apart from the effects that play on a die.
 - **Fixed: jelly d2s looked pale.** The coin is much thinner than the other dice, so its colour is made deeper to match them, and jelly lost that. A jelly d2 now has the same colour as the rest of its set.
 - **Fixed: the theme editor's Throw could glow.** The dice it threw took the number ink of your own Dice So Nice look, such as glow ink, wherever the edited look didn't name one. They now show only the edited look.
 

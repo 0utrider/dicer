@@ -11,6 +11,7 @@ import {
   fxUniforms,
   pictureOf,
   registerEffects,
+  SCENE_GROUP,
   sfxId,
   shake,
   SPARKS_ID,
@@ -394,9 +395,14 @@ describe('v2 crit scenes', () => {
     expect(meshBorrow(mesh, stage).moving).toBe(true);
   });
 
-  it('names the scenes as crit scenes in Dice So Nice`s effect list', () => {
-    expect(
-      effectName('scene-banana-peel', (k) => (k === 'DICER.V2.CritScene' ? 'Crit scene' : k)),
-    ).toBe('Crit scene: Banana Peel');
+  it('puts the scenes under their own heading in Dice So Nice`s effect list, named without a prefix', () => {
+    expect(effectName('scene-banana-peel', (k) => k)).toBe('Banana Peel');
+    const dice3d = { addSFXMode: vi.fn(), addSFXDefaults: vi.fn() };
+    registerEffects(dice3d, DiceSFX);
+    const groups = new Map(dice3d.addSFXMode.mock.calls.map(([cls]) => [cls.id, cls.group]));
+    expect(groups.get(sfxId('scene-meteor'))).toBe(SCENE_GROUP);
+    expect(groups.get(sfxId('burst-fire'))).toBe('Dicer');
+    expect(groups.get(TRAIL_ID)).toBe('Dicer');
+    expect([...groups.values()].filter((g) => g === SCENE_GROUP)).toHaveLength(Object.keys(SCENES).length);
   });
 });

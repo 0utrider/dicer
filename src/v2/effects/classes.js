@@ -7,7 +7,7 @@ import { localScaleOf } from '../materials/bodies.js';
 import { GROUP, MODULE_ID } from '../sounds/register.js';
 import { tierConfig } from '../quality/state.js';
 import { jb2a } from './jb2a.js';
-import { SCENES } from './scenes.js';
+import { isScene, SCENES } from './scenes.js';
 import { reducedMotion, stageOf } from './stage.js';
 
 export const EFFECTS = Object.freeze({ ...DIE_EFFECTS, ...CATALOGUE, ...BURSTS, ...SCENES });
@@ -15,6 +15,7 @@ export const TRAIL_ID = 'DicerTrail';
 export const SPARKS_ID = 'DicerImpactSparks';
 export const sfxId = (id) => `Dicer.${id}`;
 export const PICTURE_DIR = 'assets/sfx';
+export const SCENE_GROUP = 'DICER.V2.CritScenes';
 export const pictureOf = (id) => `modules/${MODULE_ID}/${PICTURE_DIR}/${id}.webp`;
 
 const ROLE_DAMAGE = Object.freeze({ ice: 'cold' });
@@ -130,7 +131,7 @@ export function effectClass(DiceSFX, mod, name) {
     static id = sfxId(mod.id);
     static specialEffectName = name;
     static picture = pictureOf(mod.id);
-    static group = GROUP;
+    static group = isScene(mod.id) ? SCENE_GROUP : GROUP;
 
     async play() {
       this.stage = stageOf(this.box);
@@ -268,7 +269,7 @@ const TITLE = (id) =>
   id.replace(/(^|-)([a-z])/g, (_m, dash, c) => (dash ? ' ' : '') + c.toUpperCase());
 
 export function effectName(id, localize = (k) => globalThis.game?.i18n?.localize(k) ?? k) {
-  if (id.startsWith('scene-')) return `${localize('DICER.V2.CritScene')}: ${TITLE(id.slice(6))}`;
+  if (isScene(id)) return TITLE(id.slice(6));
   const key = `DICER.V2.Effects.${id}`;
   const text = localize(key);
   return text && text !== key ? text : TITLE(id);
