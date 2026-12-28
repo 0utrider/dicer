@@ -1,3 +1,5 @@
+import { handAllowed, spawnHandDice } from '../rolls/hand.js';
+
 const MODULE = 'dicer';
 const DSN = 'dice-so-nice';
 const DSN_METHOD = 'dice-so-nice';
@@ -6,6 +8,12 @@ export const MODES = Object.freeze(['auto', 'manual', 'hand']);
 const ICONS = Object.freeze({ auto: 'fa-dice', manual: 'fa-keyboard', hand: 'fa-hand' });
 
 const env = () => ({ game: globalThis.game, CONFIG: globalThis.CONFIG, ui: globalThis.ui });
+export const HAND_FIXES = Object.freeze({
+  interactiveThrows: '1',
+  allowInteractivity: true,
+  persistentDice: true,
+  immediatelyDisplayChatMessages: false,
+});
 
 export function diceKeys(CONFIG = globalThis.CONFIG) {
   const dice = Object.keys(CONFIG?.Dice?.fulfillment?.dice ?? {});
@@ -61,13 +69,25 @@ const dsnOwn = (user) => {
   return s && typeof s === 'object' ? s : {};
 };
 
+export function handBlockers({ game } = env()) {
+  const out = [];
+  if (String(read(game, DSN, 'interactiveThrows', '0')) === '0') out.push('interactiveThrows');
+  if (!read(game, DSN, 'allowInteractivity', false)) out.push('allowInteractivity');
+  if (!read(game, DSN, 'persistentDice', false)) out.push('persistentDice');
+  if (read(game, DSN, 'immediatelyDisplayChatMessages', false))
+    out.push('immediatelyDisplayChatMessages');
+  if (dsnOwn(game?.user).visibility === 'none') out.push('visibility');
+  return out;
+}
+
 export function handAvailable({ game } = env()) {
   if (!game?.modules?.get(DSN)?.active) return false;
-  if (String(read(game, DSN, 'interactiveThrows', '0')) === '0') return false;
-  if (!read(game, DSN, 'allowInteractivity', false) || !read(game, DSN, 'persistentDice', false))
-    return false;
-  if (read(game, DSN, 'immediatelyDisplayChatMessages', false)) return false;
-  return dsnOwn(game.user).visibility !== 'none';
+  return handBlockers({ game }).length === 0;
+}
+
+export function handOffered({ game } = env()) {
+  if (!game?.modules?.get(DSN)?.active) return false;
+  return handAllowed(game.user, read(game, MODULE, 'handRollsAllowed', 'all'));
 }
 
 export function handOn({ game } = env()) {
@@ -85,12 +105,20 @@ export function currentMode({ game, CONFIG } = env()) {
 }
 
 export function modesHere({ game } = env()) {
-  return MODES.filter((m) => m !== 'hand' || handAvailable({ game }));
+  return MODES.filter((m) => m !== 'hand' || handOffered({ game }));
 }
 
-export function nextMode(e = env()) {
+export function nextMode(e = env(), from = currentMode(e)) {
   const modes = modesHere(e);
-  return modes[(modes.indexOf(currentMode(e)) + 1) % modes.length];
+  return modes[(modes.indexOf(from) + 1) % modes.length];
+}
+
+export async function stepMode(e = env()) {
+  const next = nextMode(e);
+  if (await setMode(next, e)) return true;
+  if (next !== 'hand') return false;
+  const after = nextMode(e, 'hand');
+  return after !== currentMode(e) ? setMode(after, e) : false;
 }
 
 async function setHand(want, game) {
@@ -116,18 +144,70 @@ async function setManual(want, game, CONFIG) {
   }
 }
 
-export async function setMode(mode, { game, CONFIG, ui } = env()) {
+const blockList = (game, keys) =>
+  keys.map((k) => game.i18n.localize(`DICER.V2.Rolling.Block.${k}`)).join(', ');
+
+function confirmFix({ game }, keys) {
+  const esc = (t) => String(t).replace(/[&<>"]/g, (c) => `&#${c.charCodeAt(0)};`);
+  const reload = keys.includes('persistentDice')
+    ? `<p>${esc(game.i18n.localize('DICER.V2.Rolling.FixReload'))}</p>`
+    : '';
+  const text = game.i18n.format('DICER.V2.Rolling.FixText', { settings: blockList(game, keys) });
+  return globalThis.foundry.applications.api.DialogV2.confirm({
+    window: { title: 'DICER.V2.Rolling.FixTitle' },
+    content: `<p>${esc(text)}</p>${reload}`,
+    yes: { label: 'DICER.V2.Rolling.FixButton', icon: 'fa-solid fa-hand' },
+    rejectClose: false,
+  });
+}
+
+export async function turnOnHandThrows({ game }, keys) {
+  for (const key of keys) {
+    if (key === 'visibility') await game.user.setFlag(DSN, 'settings', { visibility: 'all' });
+    else await game.settings.set(DSN, key, HAND_FIXES[key]);
+  }
+  return keys.includes('persistentDice');
+}
+
+export async function unblockHand(e = env()) {
+  const { game, ui } = e;
+  const keys = handBlockers({ game });
+  if (!keys.length) return true;
+  if (!game.user?.isGM) {
+    const own = keys.length === 1 && keys[0] === 'visibility';
+    const msg = own
+      ? game.i18n.localize('DICER.V2.Rolling.OwnDice')
+      : game.i18n.format('DICER.V2.Rolling.AskGm', { settings: blockList(game, keys) });
+    ui?.notifications?.warn(msg);
+    return false;
+  }
+  const yes = await (e.confirm ?? confirmFix)(e, keys);
+  if (!yes) return false;
+  return (await turnOnHandThrows(e, keys)) ? 'reload' : true;
+}
+
+const likeV1 = (game) => read(game, MODULE, 'handDiceLikeV1', true) === true;
+
+export async function setMode(mode, e = env()) {
+  const { game, CONFIG, ui } = e;
   try {
+    if (mode === 'hand' && !handOffered({ game })) {
+      ui?.notifications?.warn(game.i18n.localize('DICER.V2.Rolling.NotAllowed'));
+      return false;
+    }
+    const unblocked = mode === 'hand' ? await unblockHand(e) : true;
+    if (!unblocked) return false;
     if (mode === 'manual' && !canType(game.user)) {
       ui?.notifications?.warn(game.i18n.localize('DICER.Manual.NoPermission'));
       return false;
     }
-    if (mode === 'hand' && !handAvailable({ game })) {
-      ui?.notifications?.warn(game.i18n.localize('DICER.Manual.NoHand'));
-      return false;
-    }
     await setManual(mode === 'manual', game, CONFIG);
     await setHand(mode === 'hand', game);
+    if (mode === 'hand' && likeV1(game)) await spawnHandDice(game.user, { once: false });
+    if (unblocked === 'reload') {
+      (e.reload ?? (() => globalThis.location.reload()))();
+      return true;
+    }
     ui?.notifications?.info(
       game.i18n.localize(`DICER.Manual.Mode.${currentMode({ game, CONFIG })}`),
     );
@@ -185,7 +265,7 @@ export function dockModeSwitch(els) {
     if (!button) {
       button = document.createElement('button');
       button.type = 'button';
-      button.addEventListener('click', () => setMode(nextMode()).then(() => paint()));
+      button.addEventListener('click', () => stepMode().then(() => paint()));
       group = document.createElement('div');
       group.className = 'dicer-manual-group';
     }
