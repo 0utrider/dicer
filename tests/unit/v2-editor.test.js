@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from 'vitest';
 import { BUILTIN_THEMES } from '../../src/themes/themes.js';
 import { browserContext, removeTheme } from '../../src/v2/themes/browser.js';
@@ -108,6 +109,54 @@ describe('v2 theme editor', () => {
     await new Promise((r) => setTimeout(r, 0));
     expect(systems).toHaveBeenCalledWith(theme, api);
     expect(renderDieImage.mock.calls.at(-1)[2]).toEqual({ size: 64, face: 1 });
+  });
+
+  it('shows a live die Dice So Nice turns, over the canvas, when it can', async () => {
+    const stage = document.createElement('div');
+    const canvas = document.createElement('canvas');
+    stage.append(canvas);
+    const live = { update: vi.fn(async () => {}), dispose: vi.fn() };
+    const createDiePreview = vi.fn(async () => live);
+    const renderDieImage = vi.fn(async () => 'data:x');
+    const systems = vi.fn();
+    const onFrame = vi.fn();
+    const api = { createDiePreview, renderDieImage };
+    const handle = picturePreview({ dice3d: () => api, fonts: async () => false, systems })
+      .preview(canvas, theme, 'd20', { onFrame });
+    await new Promise((r) => setTimeout(r, 0));
+    const box = stage.querySelector('.dicer-live-die');
+    expect(box?.previousElementSibling).toBe(canvas);
+    expect(createDiePreview.mock.calls[0].slice(0, 2)).toEqual([box, 'd20']);
+    expect(onFrame).toHaveBeenCalledTimes(1);
+    handle.update(theme, 'd6', { face: 3 });
+    await new Promise((r) => setTimeout(r, 0));
+    expect(live.update.mock.calls.at(-1)[0]).toBe('d6');
+    expect(systems).toHaveBeenCalledWith(theme, api);
+    expect(renderDieImage).not.toHaveBeenCalled();
+    handle.stop();
+    expect(live.dispose).toHaveBeenCalled();
+    expect(stage.querySelector('.dicer-live-die')).toBeNull();
+  });
+
+  it('falls back to pictures when Dice So Nice shows no live die', async () => {
+    const stage = document.createElement('div');
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 32;
+    canvas.getContext = () => ({ clearRect() {}, drawImage() {} });
+    stage.append(canvas);
+    const renderDieImage = vi.fn(async () => 'data:x');
+    const makeImage = () => {
+      const img = {};
+      Object.defineProperty(img, 'src', { set() { queueMicrotask(() => img.onload()); } });
+      return img;
+    };
+    const api = { createDiePreview: vi.fn(async () => null), renderDieImage };
+    picturePreview({ dice3d: () => api, fonts: async () => false, makeImage, systems: () => {} })
+      .preview(canvas, theme, 'd20');
+    await new Promise((r) => setTimeout(r, 0));
+    await new Promise((r) => setTimeout(r, 0));
+    expect(stage.querySelector('.dicer-live-die')).toBeNull();
+    expect(renderDieImage).toHaveBeenCalled();
   });
 
   it('registers a crit and fumble pair no saved theme uses, once', () => {

@@ -2,6 +2,7 @@
 
 ## 2.0.4
 
+- **The appearance editor's die turns again**, as in Dicer 1: it spins slowly and you can drag it around. This needs a Dice So Nice version with live dice for modules (offered to Dice So Nice); until then the editor shows a picture, as before.
 - **Fixed: "Elemental trail" showed nothing on dice without a damage type**, such as Dice So Nice's Try button or a line for plain dice. Those dice now leave a force trail; damage dice keep their own element.
 
 ## 2.0.3

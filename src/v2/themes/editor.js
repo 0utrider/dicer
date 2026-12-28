@@ -50,16 +50,64 @@ export function picturePreview({
           console.warn('dicer: no preview of the edited look', err);
         }
       };
-      void draw(theme, type);
+      let live = null;
+      let box = null;
+      let pending = theme;
+      const showLive = async (look, die) => {
+        await fonts([look]);
+        systems(look, dice3d());
+        await live.update(die, dsnAppearance(look));
+      };
+      const start = async () => {
+        const api = dice3d();
+        const parent = canvas?.parentElement;
+        if (typeof api?.createDiePreview !== 'function' || !parent) return false;
+        try {
+          await fonts([pending]);
+          systems(pending, api);
+          box = canvas.ownerDocument.createElement('div');
+          box.className = 'dicer-live dicer-live-die';
+          canvas.after(box);
+          live = await api.createDiePreview(box, type, dsnAppearance(pending));
+        } catch (err) {
+          console.warn('dicer: no live die in the editor', err);
+          live = null;
+        }
+        if (!live || !active) {
+          live?.dispose();
+          live = null;
+          box?.remove();
+          box = null;
+          return false;
+        }
+        onFrame?.();
+        if (pending !== theme) await showLive(pending, type);
+        return true;
+      };
+      const ready = start().then((ok) => {
+        if (!ok && active) void draw(pending, type);
+        return ok;
+      });
       return {
         get active() {
           return active;
         },
         update: (next, die = type, { face } = {}) => {
           type = die;
-          void draw(next, die, face);
+          pending = next;
+          void ready.then((ok) => {
+            if (!active) return;
+            if (ok) return showLive(next, die).catch((err) => console.warn('dicer: no preview of the edited look', err));
+            return draw(next, die, face);
+          });
         },
-        stop: () => void (active = false),
+        stop: () => {
+          active = false;
+          live?.dispose();
+          live = null;
+          box?.remove();
+          box = null;
+        },
       };
     },
     dispose() {},

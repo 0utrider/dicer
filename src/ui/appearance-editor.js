@@ -501,7 +501,10 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
     if (!fresh) return;
     const stage = fresh.closest('.dicer-stage');
     if (this.#preview?.active && this.#canvas) {
+      // Dice So Nice's live die sits in its own box right after the canvas: it moves along
+      const box = this.#canvas.nextElementSibling?.classList?.contains('dicer-live-die') ? this.#canvas.nextElementSibling : null;
       fresh.replaceWith(this.#canvas);
+      if (box) this.#canvas.after(box);
       stage?.classList.toggle('has-live', !this.#canvas.hidden);
       this.#scheduler.schedule(this.#previewTheme());
       return;
