@@ -208,6 +208,22 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     }
   });
 
+  it('plays Dicer 1`s fanfare with a celebration and its fizzle with a fumble, unless sounds are off or a theme takes over', async () => {
+    const box = board();
+    const start = () => ({ update: () => true, stop() {} });
+    const voices = { effectSound: vi.fn((s) => `fx/${s.builtin}.ogg`) };
+    const sounds = async (id, opts) => {
+      const sfx = new (effectClass(DiceSFX, { id, start }, id, opts))(box, dieMesh(box));
+      await sfx.play();
+      return sfx.sounds;
+    };
+    expect(await sounds('celebrate', { voices })).toEqual(['fx/fanfare.ogg']);
+    expect(await sounds('fumble', { voices })).toEqual(['fx/fizzle.ogg']);
+    expect(await sounds('embers', { voices })).toEqual([]);
+    expect(await sounds('celebrate', { voices, replaced: () => true })).toEqual([]);
+    expect(await sounds('celebrate', { voices: { effectSound: () => null } })).toEqual([]);
+  });
+
   it('gives a die effect the die`s own uniforms only on a Dicer material', () => {
     const box = board();
     const mesh = dieMesh(box);

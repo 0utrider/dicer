@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Natural 20s and 1s have their sound again**, as in Dicer 1: a fanfare with the celebration and a fizzle with the fumble. They follow the "Theme and effect sounds" setting, and a theme with its own natural-20 or natural-1 rule plays its own sound instead.
+
 ## 2.0.6
 
 - **Dicer's effects now come as Dice So Nice effect packs**: "Dicer effects" (celebration, fumble, impact sparks, elemental trails and bursts), "Dicer damage landings" and, in Daggerheart, "Dicer Hope and Fear". They are on for every player, including players who saved their own special effects in Dice So Nice: until now those players got none of Dicer's effects, only the pets. Each pack, or any line in it, can be turned off in Dice So Nice's Special Effects tab.

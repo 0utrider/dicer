@@ -87,7 +87,7 @@ export function onDiceSoNiceReady(dice3d) {
     console.error('dicer: cannot register the d20 icons', err);
   }
   try {
-    registerEffects(dice3d, DiceSFX, { replaced: themeReplaces(finder) });
+    registerEffects(dice3d, DiceSFX, { replaced: themeReplaces(finder), voices });
     registerKeptRules(dice3d, DiceSFX, { voices, withLine: needsKeptLine() });
     registerLanding(dice3d, DiceSFX, { voices });
     registerStageSweep();

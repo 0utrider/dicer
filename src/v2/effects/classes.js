@@ -10,7 +10,7 @@ import { messageIdOf, messageOf, rollerOf } from './context.js';
 import { offerLines } from './packs.js';
 import { jb2a } from './jb2a.js';
 import { isScene, SCENES } from './scenes.js';
-import { effectOn, effectSetting } from './settings.js';
+import { effectOn, effectSetting, focusGain } from './settings.js';
 import { reducedMotion, stageOf } from './stage.js';
 
 export const EFFECTS = Object.freeze({ ...DIE_EFFECTS, ...CATALOGUE, ...BURSTS, ...SCENES });
@@ -22,6 +22,7 @@ export const SCENE_GROUP = 'DICER.V2.CritScenes';
 export const pictureOf = (id) => `modules/${MODULE_ID}/${PICTURE_DIR}/${id}.webp`;
 
 const ROLE_DAMAGE = Object.freeze({ ice: 'cold' });
+export const RESULT_SOUNDS = Object.freeze({ celebrate: 'fanfare', fumble: 'fizzle' });
 const TRAIL_REST_MS = 600;
 const PLAIN_TRAIL = 'force';
 const TRAIL_MAX_MS = 12000;
@@ -136,7 +137,7 @@ export function effectContext(sfx, mod, stage, die, effect = {}) {
 
 export const isBurst = (id) => typeof id === 'string' && id.startsWith('burst-');
 
-export function effectClass(DiceSFX, mod, name, { replaced = () => false } = {}) {
+export function effectClass(DiceSFX, mod, name, { replaced = () => false, voices = null } = {}) {
   const burst = isBurst(mod.id);
   return class extends DiceSFX {
     static id = sfxId(mod.id);
@@ -152,6 +153,10 @@ export function effectClass(DiceSFX, mod, name, { replaced = () => false } = {})
         this.destroyed = true;
         return false;
       }
+      const sound = Object.hasOwn(RESULT_SOUNDS, mod.id)
+        ? voices?.effectSound({ builtin: RESULT_SOUNDS[mod.id] })
+        : null;
+      if (sound) this.playSound(sound, focusGain());
       this.stage = stageOf(this.box);
       const die = v1Die(this.dicemesh, this.stage, {
         real: Object.hasOwn(DIE_EFFECTS, mod.id),
@@ -362,14 +367,14 @@ export function defaultLines() {
   return lines;
 }
 
-export function registerEffects(dice3d, DiceSFX, { replaced } = {}) {
+export function registerEffects(dice3d, DiceSFX, { replaced, voices = null } = {}) {
   const ids = [];
   const add = (cls) => {
     dice3d.addSFXMode(cls);
     ids.push(cls.id);
   };
   for (const mod of Object.values(EFFECTS))
-    add(effectClass(DiceSFX, mod, effectName(mod.id), { replaced }));
+    add(effectClass(DiceSFX, mod, effectName(mod.id), { replaced, voices }));
   add(trailClass(DiceSFX, effectName('trail')));
   add(sparksClass(DiceSFX, effectName('impact-sparks')));
   offerLines(dice3d, {
