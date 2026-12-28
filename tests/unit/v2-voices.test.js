@@ -116,7 +116,29 @@ describe('v2 rendered sounds: v1`s synthesized sounds as files', () => {
     expect(settings.register.mock.calls.map(([, key, o]) => [key, o.scope, o.default])).toEqual([
       ['effectSounds', 'user', true],
       ['petSounds', 'user', true],
+      ['petVolume', 'user', 1],
     ]);
+    const volume = settings.register.mock.calls.find(([, key]) => key === 'petVolume')[2];
+    expect([volume.config, volume.type, volume.range]).toEqual([
+      false,
+      Number,
+      { min: 0, max: 1, step: 0.05 },
+    ]);
+  });
+
+  it('plays the pets at the player`s own pet volume, on top of DsN`s volume and the theme`s share', () => {
+    const quiet = world({ volume: 0.8, settings: { petVolume: 0.5 } });
+    quiet.voices.pet('owl', 'pet', 'plain', undefined, 0.5);
+    expect(quiet.helper.play.mock.lastCall[0].volume).toBeCloseTo(0.2, 12);
+    const muted = world({ volume: 0.8, settings: { petVolume: 0 } });
+    expect(muted.voices.pet('owl', 'pet')).toBe(false);
+    const odd = world({ volume: 0.8, settings: { petVolume: 'loud' } });
+    odd.voices.pet('owl', 'pet');
+    expect(odd.helper.play.mock.lastCall[0].volume).toBeCloseTo(0.8, 12);
+    expect(quiet.voices.pet('owl', 'splat')).toBe(true);
+    expect(quiet.helper.play.mock.lastCall[0].src).toBe(
+      'modules/dicer/assets/sounds/dsn/pets/owl-petOof.ogg',
+    );
   });
 
   it('a failing player does not break the roll', () => {

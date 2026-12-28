@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PET_KINDS } from '../../src/pet/pet-for.js';
 import { registerPetSettings } from '../../src/v2/pets/pets.js';
-import { petForm, registerPetWindow, UNPORTED, wirePetForm } from '../../src/v2/pets/window.js';
+import { petForm, previewPet, registerPetWindow, wirePetForm } from '../../src/v2/pets/window.js';
 import { registerVoiceSettings } from '../../src/v2/sounds/voices.js';
 
 function user(id, pet, { isGM = false, name = id, color = '#3366cc' } = {}) {
@@ -62,13 +62,65 @@ describe('v2 pet window: v1`s Your pet window on DsN', () => {
     expect(form.querySelector('button[type=submit]')).toBeNull();
   });
 
-  it('leaves out what v2 has no counterpart for: the die catch and the preview throw', () => {
+  it('shows the natural 20 catch and saves it on the pet', async () => {
     const { settings } = settingsStore();
-    const form = petForm(user('me', { kind: 'owl' }), { self: user('me'), users: [], settings });
-    expect(form.querySelectorAll(UNPORTED).length).toBe(0);
+    const me = user('me', { kind: 'owl', catch: true });
+    const form = petForm(me, { self: me, users: [], settings });
+    document.body.replaceChildren(form);
+    const box = form.querySelector('[data-pet-catch]');
+    expect(box.checked).toBe(true);
     expect(form.querySelector('[data-pet-pitch]')).not.toBeNull();
-    expect(form.querySelector('[data-pet-natural]')).not.toBeNull();
     expect(form.querySelectorAll('[data-pet-color]').length).toBe(2);
+    wirePetForm(form, { getTarget: () => me, setTarget: vi.fn(), rerender: vi.fn(), settings });
+    box.checked = false;
+    fire(box, 'change');
+    await settle();
+    expect(me.setFlag).toHaveBeenLastCalledWith('dicer', 'pet', { kind: 'owl', catch: false });
+    expect(
+      petForm(user('x', { kind: 'cat' }), { self: me, users: [], settings }).querySelector(
+        '[data-pet-catch]',
+      ).checked,
+    ).toBe(false);
+  });
+
+  it('previews the pet with a d20 on this screen only, a natural 20 when it catches them', async () => {
+    const { settings } = settingsStore();
+    const me = user('me', { kind: 'owl' });
+    const form = petForm(me, { self: me, users: [], settings });
+    document.body.replaceChildren(form);
+    const preview = vi.fn();
+    wirePetForm(form, {
+      getTarget: () => me,
+      setTarget: vi.fn(),
+      rerender: vi.fn(),
+      settings,
+      preview,
+    });
+    form.querySelector('[data-act=preview]').click();
+    expect(preview).toHaveBeenCalledWith(me);
+    const made = [];
+    class Roll {
+      constructor(formula) {
+        this.formula = formula;
+        made.push(this);
+      }
+      async evaluate(options) {
+        this.options = options;
+        return this;
+      }
+    }
+    const dice3d = { showForRoll: vi.fn(async () => true) };
+    expect(await previewPet(me, { dice3d, Roll })).toBe(true);
+    expect(made[0].formula).toBe('1d20');
+    expect(made[0].options).toEqual({});
+    expect(dice3d.showForRoll).toHaveBeenLastCalledWith(made[0], me, false);
+    me.flags.pet.catch = true;
+    await previewPet(me, { dice3d, Roll });
+    expect(made[1].options).toEqual({ maximize: true });
+    expect(await previewPet(me, { dice3d: {}, Roll })).toBe(false);
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const broken = { showForRoll: vi.fn(async () => Promise.reject(new Error('no box'))) };
+    expect(await previewPet(me, { dice3d: broken, Roll })).toBe(false);
   });
 
   it('shows the player`s voice pitch and saves a new one on the pet, kept between 0.5 and 2', async () => {
@@ -97,13 +149,16 @@ describe('v2 pet window: v1`s Your pet window on DsN', () => {
       'showOthersPets',
       'petScale',
       'petView',
+      'petRestSpot',
       'petStay',
+      'petSplat',
       'petClick',
       'petElemental',
       'petMoods',
       'petCheer',
       'petAccessories',
       'petSounds',
+      'petVolume',
     ]);
     for (const key of rows) expect(settings.settings.get(`dicer.${key}`).config, key).toBe(false);
     expect(settings.settings.get('dicer.petsAllowed').config).toBe(true);
