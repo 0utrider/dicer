@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **The Dicer button decides how your dice are thrown.** Rolled for you, typed in, or thrown by hand: the roll does what the button says. Before, a rule in Roll filters (for example, throw by hand in combat) could ask for a hand throw while the button said rolled for you. That column is gone from Roll filters. When the GM requires hand rolls, a player's button shows only By hand.
 - **Typed-in rolls show their dice in manual mode.** With Dicer's button on "type in my results", the dice you type in are thrown on the table and land on your numbers, even though Dice So Nice skips typed rolls by default. Dice So Nice's other rules still apply, such as hiding secret rolls.
 
 ## 2.0.8
