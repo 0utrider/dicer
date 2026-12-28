@@ -323,12 +323,17 @@ describe('v2 theme browser', () => {
 });
 
 describe('v2 number size and pip, coin dice', () => {
-  it('scales every die`s numbers by the theme`s number size, and leaves DsN`s sizes alone at 1', async () => {
+  it('scales every die`s numbers by the theme`s number size, from Dicer 1`s sizes', async () => {
     const { fontScaleOf, FONT_SCALE } = await import('../../src/v2/themes/dsn-look.js');
-    expect(fontScaleOf(1)).toBeNull();
-    expect(fontScaleOf(undefined)).toBeNull();
+    expect(fontScaleOf(1)).toEqual(fontScaleOf(undefined));
+    expect(fontScaleOf(1).d6).toBe(FONT_SCALE.d6);
+    expect(fontScaleOf(1).d12).toBe(FONT_SCALE.d12);
+    expect(fontScaleOf(1).d20).toBe(0.76);
+    expect(fontScaleOf(1).d8).toBe(0.704);
+    expect(fontScaleOf(1).d10).toBe(0.75);
+    expect(fontScaleOf(1).d100).toBe(0.563);
     const big = fontScaleOf(1.2);
-    expect(big.d20).toBe(1.2);
+    expect(big.d20).toBe(0.912);
     expect(big.d6).toBe(1.56);
     expect(Object.keys(big)).toEqual(Object.keys(FONT_SCALE));
   });
