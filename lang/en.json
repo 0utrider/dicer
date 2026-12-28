@@ -1737,7 +1737,7 @@
         "DiceFormHint": "In Foundry's window for typing in dice results, each die is drawn as a big faceted die in your Dice So Nice colours, with its number on the front face, so new players see which die to roll.",
         "LikeV1": {
           "Name": "Hand-thrown dice vanish after the roll (Dicer 1)",
-          "Hint": "As in Dicer 1: the dice you need appear on the table when a roll asks to be thrown by hand, and fade away once they land. Turns on Dice So Nice's \"spawn the dice\" option once for each player (they can turn it off again in Dice So Nice), and again when they pick \"throw by hand\" on Dicer's dice switch. Dice a player put on the table themselves stay."
+          "Hint": "As in Dicer 1: the dice you need appear on the table when a roll asks to be thrown by hand, letting go of them always throws them (no shaking needed), and they fade away once they land. Turns on Dice So Nice's \"spawn the dice\" option once for each player (they can turn it off again in Dice So Nice), and again when they pick \"throw by hand\" on Dicer's dice switch. Dice a player put on the table themselves stay."
         },
         "NotAllowed": "The GM doesn't let you throw dice by hand in this world (Dicer: Who may roll by hand). Your dice are rolled for you.",
         "AskGm": "Throwing by hand needs these Dice So Nice settings: {settings}. Ask your GM to turn them on.",

@@ -10,6 +10,7 @@ import { registerJb2a } from './effects/jb2a.js';
 import { registerRolls, registerRollSettings } from './rolls/register.js';
 import { registerSettingsMigration } from './settings-migration.js';
 import { registerHandSelect, registerHandSelectSetting } from './hand/select.js';
+import { registerHandRelease } from './hand/release.js';
 import { petVolumeOfDie, petVolumeOfUser, registerThemeApi } from './api/register.js';
 import {
   celebrationReaction,
@@ -158,6 +159,7 @@ registerModeSwitch();
 registerTrayTuck();
 registerRolls();
 registerHandSelect();
+registerHandRelease();
 registerChoices();
 registerGhosts();
 registerSheetButton((actor) => openThemeBrowser({ target: `actor:${actor.id}` }));
