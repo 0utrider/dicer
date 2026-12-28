@@ -1,4 +1,5 @@
 import { handAllowed, spawnHandDice } from '../rolls/hand.js';
+import { letGo } from '../rolls/physics.js';
 
 const MODULE = 'dicer';
 const DSN = 'dice-so-nice';
@@ -261,6 +262,7 @@ export async function setMode(mode, e = env()) {
     await setManual(mode === 'manual', game, CONFIG);
     await setHand(mode === 'hand', game);
     await syncPhysics({ game, CONFIG });
+    if (mode !== 'hand') letGo();
     if (mode === 'hand' && likeV1(game)) await spawnHandDice(game.user, { once: false });
     if (unblocked === 'reload') {
       (e.reload ?? (() => globalThis.location.reload()))();

@@ -96,26 +96,8 @@ function select(dice3d, meshes) {
   }
 }
 
-function askAuto(game, onAuto) {
-  const Dialog = globalThis.foundry?.applications?.api?.DialogV2;
-  if (!Dialog) return null;
-  const dialog = new Dialog({
-    window: { title: 'DICER.V2.Rolling.Physics.Title', icon: 'fa-solid fa-hand' },
-    content: `<p>${game.i18n.localize('DICER.V2.Rolling.Physics.Text')}</p>`,
-    buttons: [
-      {
-        action: 'auto',
-        label: 'DICER.V2.Rolling.Physics.Auto',
-        icon: 'fa-solid fa-dice',
-        default: true,
-      },
-    ],
-    modal: false,
-    position: { width: 320 },
-  });
-  dialog.addEventListener?.('close', onAuto, { once: true });
-  dialog.render({ force: true });
-  return dialog;
+export function letGo() {
+  waiting?.done(null);
 }
 
 export async function throwByHand(need, { game = globalThis.game, wait = setTimeout } = {}) {
@@ -143,13 +125,10 @@ export async function throwByHand(need, { game = globalThis.game, wait = setTime
   for (const mesh of meshes) handDice.add(mesh);
   await remember(game.user, idsOf(meshes), true).catch(() => {});
   select(dice3d, meshes);
-  let dialog = null;
   const got = await new Promise((resolve) => {
     waiting = { need, got: new Map(), done: resolve };
-    dialog = askAuto(game, () => resolve(null));
   });
   waiting = null;
-  dialog?.close?.();
   if (got) wait(clear, CLEAR_MS);
   else clear();
   return got;

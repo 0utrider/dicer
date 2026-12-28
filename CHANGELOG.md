@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- **Physics decides the result, as in Dicer 1.** A new setting, "Physics decides the result", lets Dice So Nice's physics engine pick your numbers. With the Dicer button on "rolled for you", Dice So Nice throws the dice and the faces they land on are the result. On "throw by hand", the roll's dice appear on the table, and the faces your own throw lands on are the result ("Roll them for me" lets Dice So Nice throw them instead). Needs the GM to allow the 3D physics roll resolver in Dice So Nice's settings.
+- **Physics decides the result, as in Dicer 1.** A new setting, "Physics decides the result", lets Dice So Nice's physics engine pick your numbers. With the Dicer button on "rolled for you", Dice So Nice throws the dice and the faces they land on are the result. On "throw by hand", the roll's dice appear on the table, and the faces your own throw lands on are the result (switch the Dicer button to "rolled for you" to have Dice So Nice throw them instead). Needs the GM to allow the 3D physics roll resolver in Dice So Nice's settings.
 
 ## 2.0.9
 

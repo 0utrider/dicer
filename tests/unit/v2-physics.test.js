@@ -4,6 +4,7 @@ import {
   catchThrow,
   catching,
   needOf,
+  letGo,
   physicsResolver,
   sweepLeftovers,
   thrownBy,
@@ -195,6 +196,16 @@ describe('v2 physics decides the result: hand throws', () => {
     expect(catching()).toBe(false);
     wait.mock.calls[0][0]();
     expect(game.dice3d.persistent.remove).toHaveBeenCalledWith(['p0', 'p1', 'p2']);
+  });
+
+  it('rolls them for you when the Dicer button leaves hand mode, and takes the dice away', async () => {
+    const result = throwByHand(new Map([[20, 1]]), { game });
+    await vi.waitFor(() => expect(catching()).toBe(true));
+    letGo();
+    expect(await result).toBe(null);
+    expect(catching()).toBe(false);
+    expect(game.dice3d.persistent.remove).toHaveBeenCalledWith(['p0']);
+    letGo();
   });
 
   it('does nothing when the dice cannot be put on the table', async () => {
