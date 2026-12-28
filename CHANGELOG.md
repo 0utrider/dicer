@@ -5,6 +5,28 @@
 - **Damage dice wear Dicer's damage looks again.** Fire is dark resin with flames inside, cold has frost, electricity a storm, slashing, piercing and bludgeoning are antique metal, and so on for every PF2e and dnd5e damage type. Each lands with its effect and sound, as in Dicer 1: embers and a blaze for fire, frost for cold, a hack, skewer or punch for physical damage. PF2e types that Dice So Nice doesn't know (electricity, sonic, vitality, void, mental, spirit, bleed, precision and the physical ones) get their own roles. The GM can change each type in Dice So Nice's **Dice Roles** window, or turn the looks off with **Dicer damage looks**. Add-on damage themes still win.
 - **Your Dicer 1 settings carry over to Dice So Nice once.** On the GM's first start, the dice limit, ghost dice, and each player's hide time, extra dice, sounds, volume and table surface move to Dice So Nice's matching settings. A value a player already changed in Dice So Nice stays.
 - **Fixed: pet and effect-sound settings were lost on upgrade.** They are saved for each player again, as in Dicer 1, so they come back and follow you to another browser. Choices made in 2.0 on this browser are kept.
+- **Rolling by hand works like Dicer 1 again.** The dice a roll needs appear on the table, start selected so one grab throws them all, and fade away after the roll. "Throw by hand" is always on the dice switch: if Dice So Nice settings block it, picking it says which, and the GM can turn them on in one click. Turn the grab-all off with **Grab all the dice of a hand roll at once**, and the fading with **Hand-thrown dice vanish after the roll**.
+- **The GM's hand-roll controls are back:** who may roll by hand, requiring it, follow-up rolls within 3 seconds that roll for you, and the **Roll by hand** column in Roll filters (Off or Always for each kind of roll).
+- **Drag dice from the chat dice bar onto the table** to throw them by hand.
+- **Typing in results shows Dicer 1's big faceted dice** in Foundry's Roll Resolution window, in your dice colours. Pixels and other electronic dice keep working.
+- **When the Dice Tray module or PF2e HUD is on, Dicer asks which dice bar to use**, as in Dicer 1.
+- **Give a Dicer theme to one die type, a kind of roll, or a character** from the theme browser, or from the new **Dice look** button on character sheets.
+- **Import and export theme files.** Dicer 1 export files import too.
+- **Hidden rolls show grey ghost dice again**, as in Dicer 1. Turn on **Themed ghost dice** to show the roller's look instead.
+- **Pets are back to full strength:** they catch natural 20s and spit them back, splat when hit hard, rest beside your dice, and have their own volume. The pet window's **Preview** button works again.
+- **Your Dicer 1 trigger rules come over.** On the GM's first start, rules Dice So Nice can express become its special-effect lines. The rest, such as rules on a PF2e degree of success, an actor or a formula, keep working through Dicer, and the GM sees a list of them.
+- **Theme rules on outcome, formula, actor, player and face label fire again**, and theme macros run again on the roller's screen, while **Trigger macros** is on.
+- **Dice with a fire, lava, frost or storm inside leave a trail and burst on a natural 20 again.**
+- **Crit scene title cards show the roller's name again.**
+- **Effect switches are back:** screen shake, impact effects, elemental trails, elemental crit bursts and inside flare. Dicer's own sounds get quieter when Foundry's window loses focus, with **Quiet when unfocused**.
+- **Brushed and antique metal finishes**, picture faces in svg and avif or from an atlas, and pictures on the dice body all work again.
+- **A sunlit Ambiance**, Dicer 1's Sunlight, in Dice So Nice's ambiance list.
+- **Dice interiors** and **Living insides** switches are back, to keep resin dice still or clear for slower computers.
+- **Numbers on the d8, d10 and d20 are back to Dicer 1's size.** They were about a third too large.
+- **Fixed (#29): one player's theme change no longer reaches other players.**
+- **Fixed (#30): saving Dice So Nice's 3D Dice Settings no longer takes off your Dicer theme.**
+- **Fixed (#31): damage dice get the number size of their look.**
+- **Fixed (#32): a theme's number size, weight or offset outside its limits goes to the nearest limit**, not back to the default.
 
 ## 2.0.1
 
