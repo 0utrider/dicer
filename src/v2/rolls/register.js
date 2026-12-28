@@ -3,6 +3,7 @@ import { damageTypesByTerm } from '../../effects/roll-context.js';
 import { registerHandRolls, registerHandSettings } from './hand.js';
 import { registerManualForm, registerManualFormSetting } from './manual-form.js';
 import { registerTypedDice } from './typed-dice.js';
+import { registerPhysics } from './physics.js';
 import { currentMode } from '../tray/modes.js';
 
 const MODULE = 'dicer';
@@ -157,6 +158,7 @@ export function registerRolls(hooks = globalThis.Hooks) {
   registerHandRolls(hooks, { mode: () => currentMode() });
   registerManualForm(hooks);
   registerTypedDice(hooks, { mode: () => currentMode() });
+  registerPhysics(hooks, { mode: () => currentMode() });
   let box = null;
   const hasRole = (id) => {
     try {

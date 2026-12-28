@@ -56,6 +56,26 @@ export function rolledConfig(core, stash = {}, CONFIG = globalThis.CONFIG) {
   return out;
 }
 
+export function physicsConfig(core, stash = {}, want = false, CONFIG = globalThis.CONFIG) {
+  const out = { ...core };
+  const kept = { ...stash };
+  for (const k of diceKeys(CONFIG)) {
+    const was = core?.[k];
+    if (want) {
+      if (was === DSN_METHOD || was === 'manual' || keeps(was, CONFIG)) continue;
+      kept[k] = was ?? '';
+      out[k] = DSN_METHOD;
+    } else if (Object.hasOwn(kept, k)) {
+      if (was === DSN_METHOD) {
+        if (kept[k]) out[k] = kept[k];
+        else delete out[k];
+      }
+      delete kept[k];
+    }
+  }
+  return { out, stash: kept };
+}
+
 const read = (game, module, key, fallback) => {
   try {
     return game.settings.get(module, key) ?? fallback;
@@ -107,6 +127,26 @@ export function handOn({ game } = env()) {
   const own = dsnOwn(game.user).interactiveThrowsUser ?? 'default';
   if (own === 'default') return String(read(game, DSN, 'interactiveThrows', '0')) === '2';
   return own === 'on';
+}
+
+export function physicsWanted({ game, CONFIG } = env()) {
+  return (
+    read(game, MODULE, 'physicsResults', false) === true &&
+    !!CONFIG?.Dice?.fulfillment?.methods?.[DSN_METHOD]
+  );
+}
+
+const same = (a, b) => JSON.stringify(a ?? {}) === JSON.stringify(b ?? {});
+
+export async function syncPhysics({ game, CONFIG } = env()) {
+  const core = read(game, 'core', DICE_SETTING, {});
+  if (manualOn(core, CONFIG)) return false;
+  const stash = read(game, MODULE, 'physicsStash', {});
+  const next = physicsConfig(core, stash, physicsWanted({ game, CONFIG }), CONFIG);
+  if (!same(next.stash, stash)) await game.settings.set(MODULE, 'physicsStash', next.stash);
+  if (same(next.out, core)) return false;
+  await game.settings.set('core', DICE_SETTING, next.out);
+  return true;
 }
 
 export const canType = (user) => user?.hasPermission?.('MANUAL_ROLLS') !== false;
@@ -220,6 +260,7 @@ export async function setMode(mode, e = env()) {
     }
     await setManual(mode === 'manual', game, CONFIG);
     await setHand(mode === 'hand', game);
+    await syncPhysics({ game, CONFIG });
     if (mode === 'hand' && likeV1(game)) await spawnHandDice(game.user, { once: false });
     if (unblocked === 'reload') {
       (e.reload ?? (() => globalThis.location.reload()))();
@@ -327,9 +368,34 @@ export function registerModeSettings(settings = globalThis.game.settings) {
     type: Object,
     default: {},
   });
+  settings.register(MODULE, 'physicsResults', {
+    name: 'DICER.Settings.physicsResults.Name',
+    hint: 'DICER.V2.Rolling.PhysicsHint',
+    scope: 'user',
+    config: true,
+    type: Boolean,
+    default: false,
+    onChange: () =>
+      syncPhysics()
+        .then(() => paint())
+        .catch((err) => console.warn('dicer: cannot let the physics decide the rolls', err)),
+  });
+  settings.register(MODULE, 'physicsStash', {
+    scope: 'client',
+    config: false,
+    type: Object,
+    default: {},
+  });
 }
 
 export function registerModeSwitch(hooks = globalThis.Hooks) {
+  hooks.once(
+    'ready',
+    () =>
+      void syncPhysics().catch((err) =>
+        console.warn('dicer: cannot let the physics decide the rolls', err),
+      ),
+  );
   for (const name of ['renderChatInput', 'renderChatLog'])
     hooks.on(name, (_app, el) => void dockModeSwitch(el));
   hooks.on('dicerChatTray', () => void dockModeSwitch());

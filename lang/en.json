@@ -1757,6 +1757,12 @@
           "persistentDice": "Persistent dice",
           "immediatelyDisplayChatMessages": "Chat messages wait for the dice (Immediately display chat messages off)",
           "visibility": "3D dice shown (your own Dice So Nice setting)"
+        },
+        "PhysicsHint": "The physics engine decides your rolls, as in Dicer 1. With the Dicer button on \"rolled for you\", Dice So Nice throws your dice and the faces they land on are the result. On \"throw by hand\", your dice appear on the table, and the faces your own throw lands on are the result. Needs the GM to allow the 3D physics roll resolver in Dice So Nice's settings. Sets Foundry's Dice Configuration to 3D Dice (Dice So Nice!) on this device, and puts it back when turned off.",
+        "Physics": {
+          "Title": "Throw your dice",
+          "Text": "Grab the dice on the table and throw them. The faces they land on are your result.",
+          "Auto": "Roll them for me"
         }
       },
       "SettingsGroup": {

@@ -1,3 +1,5 @@
+import { thrownBy } from './physics.js';
+
 const MODULE = 'dicer';
 const DSN = 'dice-so-nice';
 const REQUEST = 'interactive';
@@ -20,6 +22,7 @@ export function handRequest(message, { user, get, following = false, mode = 'aut
   if (!message || !user || !diced(message).length) return undefined;
   const own = message.flags?.[DSN];
   if (own && Object.hasOwn(own, REQUEST)) return undefined;
+  if (thrownBy(message)) return false;
   const author = authorId(message);
   if (author && author !== user.id) return undefined;
   if (!handAllowed(user, get('handRollsAllowed', 'all'))) return false;
