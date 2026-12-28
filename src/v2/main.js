@@ -144,9 +144,10 @@ const pets = registerPets(
     voiceOfUser: petVolumeOfUser,
     voiceOfDie: petVolumeOfDie(finder),
   }),
+  DiceSFX,
 );
 registerActorThemes();
-registerLaunch();
+registerLaunch(Hooks, pets);
 registerRollStats();
 registerChatTray(choice);
 registerModeSwitch();

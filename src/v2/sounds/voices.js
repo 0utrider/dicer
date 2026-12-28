@@ -61,6 +61,7 @@ export const PET_ACTION_SOUND = Object.freeze({
   startle: 'petYelp',
   throw: 'petOooh',
   huff: 'petHuff',
+  splat: 'petOof',
 });
 
 export const fxSoundUrl = (name) => (FX_SOUNDS.includes(name) ? `${BASE}/fx/${name}.ogg` : null);
@@ -103,12 +104,24 @@ export function createVoices({
     const v = Number(getDice3d()?.box?.volume);
     return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
   };
+  const petVolume = () => {
+    let v;
+    try {
+      v = Number(getSetting('petVolume') ?? 1);
+    } catch {
+      v = 1;
+    }
+    return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 1;
+  };
   function play(src, share = 1, rate = 1) {
     const v = volume() * share;
     if (!src || !(v > 0)) return false;
     try {
       const sound = getHelper()?.play({ src, volume: v, autoplay: true, loop: false }, false);
-      if (rate !== 1) Promise.resolve(sound).then((s) => pitchSound(s, rate)).catch(() => {});
+      if (rate !== 1)
+        Promise.resolve(sound)
+          .then((s) => pitchSound(s, rate))
+          .catch(() => {});
       return true;
     } catch (err) {
       console.warn(`dicer: cannot play ${src}`, err);
@@ -120,7 +133,11 @@ export function createVoices({
       on('effectSounds') ? (sound?.src ?? fxSoundUrl(sound?.builtin)) : null,
     pet: (kind, action, reaction, sound, share, rate) =>
       on('petSounds') &&
-      play(petSoundUrl(kind, petActionSound(action, reaction, sound)), share, petRate(rate)),
+      play(
+        petSoundUrl(kind, petActionSound(action, reaction, sound)),
+        (share ?? 1) * petVolume(),
+        petRate(rate),
+      ),
   };
 }
 
@@ -134,4 +151,13 @@ export function registerVoiceSettings(settings = globalThis.game.settings) {
       type: Boolean,
       default: true,
     });
+  settings.register(MODULE, 'petVolume', {
+    name: 'DICER.Settings.petVolume.Name',
+    hint: 'DICER.Settings.petVolume.Hint',
+    scope: 'user',
+    config: false,
+    type: Number,
+    range: { min: 0, max: 1, step: 0.05 },
+    default: 1,
+  });
 }

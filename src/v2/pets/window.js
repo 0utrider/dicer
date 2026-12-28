@@ -4,6 +4,7 @@ import {
   controlValue,
   petPlayers,
   pitchText,
+  readCatch,
   readPitch,
   savePet,
   shows,
@@ -11,7 +12,6 @@ import {
 
 const MODULE = 'dicer';
 const HEX6 = /^#[0-9a-f]{6}$/;
-export const UNPORTED = '.dicer-pet-catch, .dicer-pet-preview';
 
 const read = (settings, key) => {
   try {
@@ -29,14 +29,29 @@ export function petForm(
     settings = globalThis.game?.settings,
   } = {},
 ) {
-  const form = buildPetForm({ ...readPet(user), pitch: readPitch(user), ...shows(user) }, {
-    allowed: read(settings, 'petsAllowed') !== false,
-    hidden: read(settings, 'showPets') === false || shows(self).showPets === false,
-    players: petPlayers(self, users),
-    target: user?.id,
-  });
-  for (const el of form.querySelectorAll(UNPORTED)) el.remove();
-  return form;
+  return buildPetForm(
+    { ...readPet(user), pitch: readPitch(user), catch: readCatch(user), ...shows(user) },
+    {
+      allowed: read(settings, 'petsAllowed') !== false,
+      hidden: read(settings, 'showPets') === false || shows(self).showPets === false,
+      players: petPlayers(self, users),
+      target: user?.id,
+    },
+  );
+}
+
+export async function previewPet(
+  user = globalThis.game?.user,
+  { dice3d = globalThis.game?.dice3d, Roll = globalThis.Roll } = {},
+) {
+  if (!user || !dice3d?.showForRoll || !Roll) return false;
+  try {
+    const roll = await new Roll('1d20').evaluate(readCatch(user) ? { maximize: true } : {});
+    return (await dice3d.showForRoll(roll, user, false)) === true;
+  } catch (err) {
+    console.warn('dicer: cannot preview the pet', err);
+    return false;
+  }
 }
 
 export function wirePetForm(
@@ -46,13 +61,16 @@ export function wirePetForm(
     setTarget,
     rerender,
     save = savePet,
+    preview = previewPet,
     self = globalThis.game?.user,
     settings = globalThis.game?.settings,
   },
 ) {
   const mirror = (el) => {
     if (el?.type === 'range')
-      el.nextElementSibling.textContent = el.matches('[data-pet-pitch]') ? pitchText(el.value) : el.value;
+      el.nextElementSibling.textContent = el.matches('[data-pet-pitch]')
+        ? pitchText(el.value)
+        : el.value;
     if (!el?.matches?.('[data-pet-color]')) return null;
     const v = String(el.value).trim().toLowerCase();
     if (!HEX6.test(v)) return null;
@@ -69,7 +87,6 @@ export function wirePetForm(
   async function onSetting(key, el) {
     const cfg = settings.settings.get(`${MODULE}.${key}`);
     const target = getTarget();
-    // a GM sets it for another player: on that player's pet, not in the GM's own settings
     if (self && target && target.id !== self.id) {
       if (!(await save({ [key]: controlValue(el, cfg) }, target))) rerender();
       return;
@@ -102,6 +119,10 @@ export function wirePetForm(
       if (!(await save({ natural: el.checked }, getTarget()))) rerender();
       return;
     }
+    if (el?.matches?.('[data-pet-catch]')) {
+      if (!(await save({ catch: el.checked }, getTarget()))) rerender();
+      return;
+    }
     const v = mirror(el);
     if (!v) return;
     const box = form.querySelector('[data-pet-natural]');
@@ -109,7 +130,10 @@ export function wirePetForm(
     if (!(await save({ color: v, natural: false }, getTarget()))) rerender();
   }
 
-  form.addEventListener('click', (event) => void onKind(event.target.closest?.('[data-kind]')));
+  form.addEventListener('click', (event) => {
+    if (event.target.closest?.('[data-act="preview"]')) void preview(getTarget());
+    else void onKind(event.target.closest?.('[data-kind]'));
+  });
   form.addEventListener('input', (event) => void mirror(event.target));
   form.addEventListener('change', (event) => void onChange(event.target));
   form.addEventListener('submit', (event) => event.preventDefault());

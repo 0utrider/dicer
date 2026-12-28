@@ -654,6 +654,9 @@ describe('v2 pets and the rolls', () => {
       ['petElemental', 'user', true],
       ['petMoods', 'user', true],
       ['petCheer', 'user', true],
+      ['petSplat', 'user', true],
+      ['petRestSpot', 'user', 'dice'],
+      ['petRestAt', 'client', null],
     ]);
     const by = Object.fromEntries(settings.register.mock.calls.map(([, key, o]) => [key, o]));
     expect(

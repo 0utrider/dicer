@@ -12,10 +12,12 @@ export function launchFrom(spot, reach = REACH) {
   return { x: spot.x + (dx / length) * reach, y: spot.y + (dy / length) * reach };
 }
 
-export function petLaunch({ user, users, getSetting }) {
+export function petLaunch({ user, users, getSetting, pets = null }) {
   if (!user || getSetting('petsAllowed') === false) return null;
   if (readPet(user).kind === 'none') return null;
-  return { from: launchFrom(spotOf(user, stableIndex(user, users))) };
+  const live = pets?.pet?.(user.id);
+  const spot = live ? live.spot : spotOf(user, stableIndex(user, users));
+  return { from: launchFrom(spot) };
 }
 
 export function onPreCreateMessage(
@@ -24,18 +26,19 @@ export function onPreCreateMessage(
     user = globalThis.game?.user,
     users = globalThis.game?.users ?? [],
     getSetting = (key) => globalThis.game.settings.get(MODULE, key),
+    pets = null,
   } = {},
 ) {
   if (!message?.isRoll || message.flags?.[DSN]?.launch) return;
   let launch = null;
   try {
-    launch = petLaunch({ user, users, getSetting });
+    launch = petLaunch({ user, users, getSetting, pets });
   } catch {
     launch = null;
   }
   if (launch) message.updateSource({ [`flags.${DSN}.launch`]: launch });
 }
 
-export function registerLaunch(hooks = globalThis.Hooks) {
-  hooks.on('preCreateChatMessage', (message) => void onPreCreateMessage(message));
+export function registerLaunch(hooks = globalThis.Hooks, pets = null) {
+  hooks.on('preCreateChatMessage', (message) => void onPreCreateMessage(message, { pets }));
 }
