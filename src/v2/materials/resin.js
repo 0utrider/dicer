@@ -27,6 +27,15 @@ import {
   DETAIL_METALNESS,
   DETAIL_ROUGHNESS,
 } from './details.js';
+import {
+  addBodyImageSettings,
+  addBodyImageUniforms,
+  applyBodyImageSettings,
+  BODY_IMAGE_COLOR,
+  BODY_IMAGE_LIGHTING,
+  BODY_IMAGE_PARS,
+  bodyImageDefines,
+} from './body-image.js';
 import { addHookSetting, markHook, runHook } from './hooks.js';
 import { diceSoundSetId, GROUP } from '../sounds/register.js';
 import {
@@ -257,7 +266,7 @@ export function resinGlsl(a, diceType = 'd20') {
   return { defines, pars, roughness: '', lighting: bodyFromTexel(lighting), uniforms, live };
 }
 
-export function patchResinShader(shader, glsl) {
+export function patchResinShader(shader, glsl, settings = {}) {
   shader.uniforms.uDcSteps = interiorSteps;
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS + VERTEX_CAM_PARS),
@@ -270,6 +279,7 @@ export function patchResinShader(shader, glsl) {
     'common',
     [
       glsl.defines.join('\n'),
+      ...bodyImageDefines(settings).map((d) => `#define ${d}`),
       FRAGMENT_PARS,
       '#define dcRim 0.0',
       '#define dcEnvLight environmentLight', // DsN declares it in every die's fragment shader
@@ -278,14 +288,15 @@ export function patchResinShader(shader, glsl) {
       RESIN_UNIFORMS,
       RESIN_PARS,
       glsl.pars,
+      BODY_IMAGE_PARS,
     ].join('\n'),
   );
-  f = after(f, 'color_fragment', `${LABEL_MASK}\n${DETAIL_COLOR}`);
+  f = after(f, 'color_fragment', `${LABEL_MASK}\n${BODY_IMAGE_COLOR}\n${DETAIL_COLOR}`);
   f = after(f, 'emissivemap_fragment', `${DETAIL_EMISSIVE}\n${FX_EMISSIVE}`);
   f = after(f, 'roughnessmap_fragment', `${glsl.roughness ?? ''}\n${DETAIL_ROUGHNESS}`);
   f = after(f, 'metalnessmap_fragment', DETAIL_METALNESS);
   f = after(f, 'lights_physical_fragment', `${DETAIL_COAT}\n${glsl.coat ?? ''}`);
-  f = after(f, 'transmission_fragment', `${glsl.lighting}\n${STRIP_LIT}`);
+  f = after(f, 'transmission_fragment', `${glsl.lighting}\n${BODY_IMAGE_LIGHTING}\n${STRIP_LIT}`);
   f = f.replace(
     '#include <transmission_fragment>',
     '\tvec3 dcEdgeLit = totalDiffuse;\n#include <transmission_fragment>',
@@ -342,6 +353,7 @@ export function createResinMaterial(DiceMaterial, type) {
   material.addUniform('uDcLocalScale', LOCAL_SCALE);
   addFxUniforms(material);
   addDetailUniforms(material);
+  addBodyImageUniforms(material);
   if (!jelly) {
     const d = RESIN_DEFAULTS;
     material.addSettingSeparator({ name: L('Section.inside') });
@@ -447,15 +459,18 @@ export function createResinMaterial(DiceMaterial, type) {
   });
 
   addDetailSettings(material, L, V);
+  addBodyImageSettings(material, L);
   addHookSetting(material, V);
 
   material.registerProcessMaterialCallback((diceType, mat, appearance) => {
     applyResinSettings(type, mat, diceType, appearance?.materialSettings ?? {});
     applyDetailSettings(mat, appearance?.materialSettings ?? {});
+    applyBodyImageSettings(mat, appearance?.materialSettings ?? {}, diceType);
     markHook(mat, appearance);
   });
   material.registerBeforeShaderCompileCallback((shader, mat, diceType, appearance) => {
-    patchResinShader(shader, resinGlsl(lookOf(type, appearance?.materialSettings ?? {}), diceType));
+    const settings = appearance?.materialSettings ?? {};
+    patchResinShader(shader, resinGlsl(lookOf(type, settings), diceType), settings);
     runHook(shader, mat, diceType, appearance);
   });
   return material;

@@ -36,6 +36,14 @@ import {
   DETAIL_ROUGHNESS,
   setFaceUniforms,
 } from './details.js';
+import {
+  addBodyImageSettings,
+  addBodyImageUniforms,
+  applyBodyImageSettings,
+  BODY_IMAGE_COLOR,
+  BODY_IMAGE_PARS,
+  bodyImageDefines,
+} from './body-image.js';
 import { addHookSetting, markHook, runHook } from './hooks.js';
 
 export const LOCAL_SCALE = 60;
@@ -220,23 +228,25 @@ export function bodyGlsl(type, finish = 'polished') {
   return out;
 }
 
-export function patchBodyShader(shader, glsl) {
+export function patchBodyShader(shader, glsl, settings = {}) {
   shader.vertexShader = after(
     after(shader.vertexShader, 'common', VERTEX_PARS),
     'begin_vertex',
     VERTEX,
   );
-  const defines = glsl.defines.map((d) => `#define ${d}`).join('\n');
+  const defines = [...glsl.defines, ...bodyImageDefines(settings)]
+    .map((d) => `#define ${d}`)
+    .join('\n');
   let f = shader.fragmentShader;
   f = after(
     f,
     'common',
-    `${defines}\n${FRAGMENT_PARS}\n${FX_PARS}\n${glsl.noise ? NOISE_GLSL : ''}\n${glsl.pars}`,
+    `${defines}\n${FRAGMENT_PARS}\n${FX_PARS}\n${glsl.noise ? NOISE_GLSL : ''}\n${glsl.pars}\n${BODY_IMAGE_PARS}`,
   );
   f = after(
     f,
     'color_fragment',
-    `${LABEL_MASK}\n${glsl.color}\n${LABEL_RESTORE}\n${DETAIL_COLOR}\n${FX_COLOR}`,
+    `${LABEL_MASK}\n${glsl.color}\n${BODY_IMAGE_COLOR}\n${LABEL_RESTORE}\n${DETAIL_COLOR}\n${FX_COLOR}`,
   );
   f = after(f, 'emissivemap_fragment', `${DETAIL_EMISSIVE}\n${FX_EMISSIVE}`);
   if (glsl.tangent) f = after(f, 'normal_fragment_begin', glsl.tangent);
@@ -281,6 +291,7 @@ export function createBodyMaterial(DiceMaterial, type) {
   material.addUniform('uDcLocalScale', LOCAL_SCALE);
   addFxUniforms(material);
   addDetailUniforms(material);
+  addBodyImageUniforms(material);
 
   material.addSettingSeparator({ name: L('Section.body') });
   if (presets.length)
@@ -316,15 +327,18 @@ export function createBodyMaterial(DiceMaterial, type) {
     material.addSettingBoolean({ id: 'streaks', name: L('Body.LayerLines'), defaultValue: true });
 
   addDetailSettings(material, L, V);
+  addBodyImageSettings(material, L);
   addHookSetting(material, V);
 
-  material.registerProcessMaterialCallback((_diceType, mat, appearance) => {
+  material.registerProcessMaterialCallback((diceType, mat, appearance) => {
     applySettings(type, mat, appearance?.materialSettings ?? {});
     applyDetailSettings(mat, appearance?.materialSettings ?? {}, type);
+    applyBodyImageSettings(mat, appearance?.materialSettings ?? {}, diceType);
     markHook(mat, appearance);
   });
   material.registerBeforeShaderCompileCallback((shader, mat, diceType, appearance) => {
-    patchBodyShader(shader, bodyGlsl(type, appearance?.materialSettings?.finish));
+    const settings = appearance?.materialSettings ?? {};
+    patchBodyShader(shader, bodyGlsl(type, settings.finish), settings);
     runHook(shader, mat, diceType, appearance);
   });
   return material;

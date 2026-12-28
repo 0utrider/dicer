@@ -1,6 +1,7 @@
 import { stripActive } from '../../look/appearance.js';
 import { readableNumbers } from '../../look/contrast.js';
 import { BODIES, bodyMaterialId, presetsOf } from '../materials/bodies.js';
+import { bodyImageSettingsOf } from '../materials/body-image.js';
 import { detailSettingsOf } from '../materials/details.js';
 import { labelInkOf } from '../materials/inks.js';
 import { hookSettingOf } from '../materials/hooks.js';
@@ -130,6 +131,7 @@ export function dsnLook(a) {
     materialSettings: {
       ...materialSettingsOf(a),
       ...detailSettingsOf(a, readable, stripActive(a)),
+      ...bodyImageSettingsOf(a),
       ...hookSettingOf(a.material),
     },
   };
