@@ -8,6 +8,7 @@
 - **The world's themes are in Dice So Nice too.** Each player now gets every Dicer theme the GM saved for the world as a Dice So Nice profile, named **Dicer: …**, under **Profiles & Data**. A theme the GM adds later reaches players as it is saved, or the next time they join. A profile they already have is never replaced.
 - **Save any theme as a Dice So Nice profile** with the new **Save as profile** button in the theme browser. Saving again updates that profile.
 - **Throw a theme from the theme browser** again: **Throw** rolls one of each die in that theme, which only you see.
+- **Dicer's settings windows in Dice So Nice match Dicer's theme editor.** The **Material Settings** and ink settings of Dicer's materials have compact section headers, colour swatches beside their codes, and sliders and checkboxes in Dicer's colours.
 - **Fixed: jelly d2s looked pale.** The coin is much thinner than the other dice, so its colour is made deeper to match them, and jelly lost that. A jelly d2 now has the same colour as the rest of its set.
 - **Fixed: the theme editor's Throw could glow.** The dice it threw took the number ink of your own Dice So Nice look, such as glow ink, wherever the edited look didn't name one. They now show only the edited look.
 

@@ -3046,8 +3046,7 @@ body.theme-light
     var(--tt-floor-light) padding-box,
     linear-gradient(var(--dicer-tt-veil, transparent), var(--dicer-tt-veil, transparent))
       padding-box,
-    var(--tt-floor-tex) center / var(--tt-floor-size) var(--tt-floor-repeat)
-      padding-box,
+    var(--tt-floor-tex) center / var(--tt-floor-size) var(--tt-floor-repeat) padding-box,
     linear-gradient(var(--dicer-tt-color), var(--dicer-tt-color)) padding-box,
     var(--tt-rim-light) border-box,
     var(--tt-rim-deco) 0 0 / calc(4 * var(--tt-rim-step)) var(--tt-rim-step) space border-box,
@@ -3414,7 +3413,9 @@ body.theme-light
   pointer-events: auto;
   cursor: pointer;
   opacity: 0.5;
-  transition: opacity 0.2s ease, height 0.15s ease;
+  transition:
+    opacity 0.2s ease,
+    height 0.15s ease;
 }
 .dicer-tt-tab:hover,
 .dicer-tt-tab:focus-visible {
@@ -3955,18 +3956,117 @@ body.theme-light
   opacity: 0.8;
 }
 .dicer-chat-tray-bar > .dicer-manual-toggle:hover,
-.dicer-chat-tray-bar > .dicer-manual-toggle[aria-pressed="true"] {
+.dicer-chat-tray-bar > .dicer-manual-toggle[aria-pressed='true'] {
   opacity: 1;
 }
-.dicer-chat-tray-bar > .dicer-manual-toggle[aria-pressed="true"] {
+.dicer-chat-tray-bar > .dicer-manual-toggle[aria-pressed='true'] {
   border-color: var(--dicer-ct-accent);
   color: var(--dicer-ct-accent);
 }
-.dicer-manual-toggle[data-mode="manual"] {
+.dicer-manual-toggle[data-mode='manual'] {
   --dicer-ct-accent: #e0524a;
   color: #e0524a;
 }
-.dicer-manual-toggle[data-mode="hand"] {
+.dicer-manual-toggle[data-mode='hand'] {
   --dicer-ct-accent: #f0a63a;
   color: #f0a63a;
+}
+
+/* Dice So Nice's settings window of a Dicer material or ink, in the theme editor's style. */
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) {
+  --dicer-accent: var(--color-warm-1, #ee9b3a);
+  --dicer-line: color-mix(in srgb, currentColor 14%, transparent);
+  --dicer-line-strong: color-mix(in srgb, currentColor 28%, transparent);
+  --dicer-surface: color-mix(in srgb, currentColor 4%, transparent);
+  --dicer-muted: var(--color-text-subtle, #9f8475);
+  --dicer-control-h: 28px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) > h2 {
+  margin: 10px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--dicer-line);
+  border-radius: 8px;
+  background: var(--dicer-surface);
+  font-family: inherit;
+  font-size: var(--font-size-11, 11px);
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--color-text-secondary);
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) > h2:first-child {
+  margin-top: 0;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) > h2::before {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: 0 8px 1px 2px;
+  border-radius: 50%;
+  background: var(--dicer-accent);
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) .form-group {
+  margin: 0;
+  padding: 0 12px;
+  gap: 12px;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) .form-group > label {
+  flex: 0 0 40%;
+  font-weight: normal;
+  color: var(--color-form-label, var(--color-text-secondary));
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) .form-fields {
+  gap: 6px;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.'])
+  :is(select, input[type='text']) {
+  height: var(--dicer-control-h);
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) input[data-colorpicker] {
+  font-family: var(--font-mono, monospace);
+  text-transform: lowercase;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) input[type='color'] {
+  flex: 0 0 40px;
+  width: 40px;
+  height: var(--dicer-control-h);
+  padding: 2px;
+  border: 1px solid var(--dicer-line-strong);
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.'])
+  input[type='color']::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.'])
+  input[type='color']::-webkit-color-swatch {
+  border: none;
+  border-radius: 2px;
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) input[type='range'] {
+  flex: 1;
+  accent-color: var(--dicer-accent);
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) .range-value {
+  flex: 0 0 3ch;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-text-emphatic);
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) input[type='checkbox'] {
+  accent-color: var(--dicer-accent);
+}
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) > .hint,
+:is([data-materialsettings^='dicer.'], [data-labelinksettings^='dicer.']) .hint {
+  margin: 0;
+  padding: 0 12px;
+  font-size: var(--font-size-12, 12px);
+  font-style: normal;
+  color: var(--dicer-muted);
 }
