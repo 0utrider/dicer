@@ -301,14 +301,14 @@
           {{else}}
             <p class="dicer-hint">{{localize "DICER.Appearance.Edges.StripNeedsRound"}}</p>
           {{/if}}
-          {{#unless dsn}}{{#each dieShapes}}
+          {{#if dieShapesShown}}{{#each dieShapes}}
           <div class="dicer-field">
             <span>{{label}}</span>
             <div class="dicer-segmented dicer-ae-seg">
               {{#each choices}}<button type="button" class="{{#if active}}active{{/if}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}" data-action="setField" data-field="shapes.{{../type}}" data-value="{{id}}">{{label}}</button>{{/each}}
             </div>
           </div>
-          {{/each}}{{/unless}}
+          {{/each}}{{/if}}
         </div>
       </details>
 

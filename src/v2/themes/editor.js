@@ -4,6 +4,7 @@ import { dsnAppearance, sizedRollLook } from './dsn-look.js';
 import { registerFaceSystems } from './faces.js';
 import { loadThemeFonts } from './fonts.js';
 import { registerIconSystems } from './icons.js';
+import { shapesReady } from './shapes.js';
 
 const THROW_TYPES = Object.freeze(['d4', 'd6', 'd8', 'd10', 'd12', 'd20']);
 
@@ -147,6 +148,7 @@ export const editorServices = () => ({
   throwLook: (theme) => throwLook(theme),
   previewHint: 'DICER.V2.EditorPreviewHint',
   engine: 'dsn',
+  shapes: () => shapesReady(),
   finishes: BODIES.metal.finishes,
 });
 

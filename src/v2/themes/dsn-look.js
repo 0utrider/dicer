@@ -1,3 +1,5 @@
+import { ALT_SHAPES } from '../../core/dice-shapes.js';
+import { shapeSystemFor } from './shapes.js';
 import { stripActive } from '../../look/appearance.js';
 import { readableNumbers } from '../../look/contrast.js';
 import { BODIES, bodyMaterialId, presetsOf } from '../materials/bodies.js';
@@ -207,6 +209,10 @@ function buildAppearance(theme) {
   for (const type of Object.keys(FACE_VALUES)) {
     const pack = facePackOf(theme.perType?.[type] ?? theme.appearance);
     if (pack?.faces[type]) out[type] = { ...(out[type] ?? out.global), system: faceSystemId(pack) };
+  }
+  for (const type of Object.keys(ALT_SHAPES)) {
+    const system = shapeSystemFor(theme.perType?.[type] ?? theme.appearance, type);
+    if (system) out[type] = { ...(out[type] ?? out.global), system };
   }
   return out;
 }

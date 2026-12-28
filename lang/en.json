@@ -1714,6 +1714,7 @@
         "Hint": "Auto starts at High and steps down when rolls stay slow, remembering it for next time. Lower tiers draw the insides of resin dice with fewer steps and fewer particles. Dice So Nice's own display quality stays in its Display settings."
       },
       "Icons": "d20 icons",
+      "Shapes": "Crystal and bullet dice",
       "Tray": {
         "PullHint": "Bring the dice tray back. Drag to move this tab anywhere; right-click puts it back under the tray."
       },

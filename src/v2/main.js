@@ -44,11 +44,12 @@ import { createVoices, registerVoiceSettings } from './sounds/voices.js';
 import { registerActorThemes } from './themes/actors.js';
 import { openThemeBrowser, refreshThemeBrowser, registerThemeBrowser } from './themes/browser.js';
 import { chosenId, createChoice, registerChoice, registerThemeSettings } from './themes/choice.js';
-import { dsnAppearance } from './themes/dsn-look.js';
+import { dsnAppearance, forgetLooks } from './themes/dsn-look.js';
 import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
 import { registerDuality } from './themes/duality.js';
 import { registerFaceSystems } from './themes/faces.js';
 import { registerIconSystems } from './themes/icons.js';
+import { registerShapeSystems } from './themes/shapes.js';
 import { registerGhosts, registerGhostSetting } from './themes/ghosts.js';
 import { registerSheetButton, registerSheetButtonSetting } from './themes/sheet.js';
 import { themeById } from './themes/library.js';
@@ -85,6 +86,11 @@ export function onDiceSoNiceReady(dice3d) {
     registerFaceSystems(dice3d, DiceSystem);
   } catch (err) {
     console.error('dicer: cannot register the d20 icons', err);
+  }
+  try {
+    if (registerShapeSystems(dice3d, DiceSystem)) forgetLooks();
+  } catch (err) {
+    console.error('dicer: cannot register the crystal and bullet dice', err);
   }
   try {
     registerEffects(dice3d, DiceSFX, { replaced: themeReplaces(finder), voices });

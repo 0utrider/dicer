@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Crystal and bullet dice are coming back.** Dicer 1's crystal d4, d8 and d10 and its bullet d6 can be picked again in the theme editor, once Dice So Nice can draw a die shape without a 3D model (a change sent to Dice So Nice). Until then the choice stays hidden and the dice keep their classic shape.
 - **Rolling by hand in steps no longer picks up dice you already threw.** When a roll comes in steps (a d20, then its damage), only the new step's dice start selected, so one grab throws them and the dice already on the table keep their result.
 
 ## 2.0.7

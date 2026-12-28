@@ -192,7 +192,8 @@ let instance = null;
  * What the editor asks of the dice engine, for an entry with another engine (Dicer 2 on Dice So
  * Nice): `context()` its atlas and fonts, `thumbnailer()` the preview maker, `throwLook(theme)`
  * a test throw of the working look, `previewHint` the line under the preview, `engine: 'dsn'`
- * hides what only the Dicer 1 engine draws. Each falls back to the Dicer 1 engine on game.dice3d.
+ * hides what only the Dicer 1 engine draws, `shapes()` whether that engine draws the crystal and
+ * bullet dice. Each falls back to the Dicer 1 engine on game.dice3d.
  */
 let services = {};
 export function setEditorServices(next = {}) {
@@ -359,6 +360,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
       hasPreview: Boolean(this.#context().atlas),
       previewHint: services.previewHint ?? '',
       dsn: services.engine === 'dsn',
+      dieShapesShown: services.engine !== 'dsn' || services.shapes?.() === true, // Dice So Nice draws them only from its shapes-without-a-model version
       weightDead: services.engine === 'dsn' && form.body.type === 'resin', // a resin's numbers keep their own rim
       dice: PREVIEW_DICE.map((type) => ({ type, active: type === this.#dieType, overridden: overridden(type) })),
       bodyTypes: active(BODY_TYPES, form.body.type, 'DICER.Appearance.BodyType.'),
