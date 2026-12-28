@@ -32,7 +32,7 @@ export function playMoment(rule, theme, sfx, now = performance.now()) {
   played.set(key, now);
   const at = m.where === 'dice' ? mapPoint(sfx) : null;
   const token =
-    m.where === 'token' ? game.messages?.get(sfx.dicemesh?.die?.messageId)?.speaker?.token : null;
+    m.where === 'token' ? game.messages?.get(sfx.options?._messageId)?.speaker?.token : null;
   api.moment({
     kind: m.kind,
     where: at ? 'point' : token ? 'tokens' : 'screen',

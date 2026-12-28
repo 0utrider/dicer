@@ -2,6 +2,7 @@ import { Group, Vector3 } from 'three';
 import { createImpactFx, createParticlePool } from '../../effects/library/particles.js';
 import { createTrailFx } from '../../effects/library/trails.js';
 import { tierConfig } from '../quality/state.js';
+import { effectSetting } from './settings.js';
 
 export const V1_D6_EDGE = 2 / Math.sqrt(3);
 const POOL_CAPACITY = 2048;
@@ -74,7 +75,7 @@ function createStage(box) {
     getTier: tierConfig,
     now: () => performance.now(),
     reducedMotion,
-    setting: () => undefined,
+    setting: (key) => effectSetting(key),
     warnOnce,
   };
 

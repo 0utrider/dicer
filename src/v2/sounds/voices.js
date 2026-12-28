@@ -1,4 +1,5 @@
 import { reactionSound } from '../../pet/chunk/reaction.js';
+import { focusGain } from '../effects/settings.js';
 
 const MODULE = 'dicer';
 const BASE = `modules/${MODULE}/assets/sounds/dsn`;
@@ -91,6 +92,7 @@ export function createVoices({
   getDice3d = () => globalThis.game?.dice3d,
   getSetting = (key) => globalThis.game.settings.get(MODULE, key),
   getHelper = () => globalThis.foundry?.audio?.AudioHelper,
+  getGain = () => focusGain(),
 } = {}) {
   const on = (key) => {
     try {
@@ -104,11 +106,14 @@ export function createVoices({
     return Number.isFinite(v) ? Math.min(1, Math.max(0, v)) : 0;
   };
   function play(src, share = 1, rate = 1) {
-    const v = volume() * share;
+    const v = volume() * share * getGain();
     if (!src || !(v > 0)) return false;
     try {
       const sound = getHelper()?.play({ src, volume: v, autoplay: true, loop: false }, false);
-      if (rate !== 1) Promise.resolve(sound).then((s) => pitchSound(s, rate)).catch(() => {});
+      if (rate !== 1)
+        Promise.resolve(sound)
+          .then((s) => pitchSound(s, rate))
+          .catch(() => {});
       return true;
     } catch (err) {
       console.warn(`dicer: cannot play ${src}`, err);

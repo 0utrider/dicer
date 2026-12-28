@@ -1,14 +1,28 @@
-import { matchRule } from '../../effects/rules.js';
+import { elementOf } from '../../effects/element-of.js';
+import { matchRule, normalizeRules } from '../../effects/rules.js';
 import { DIE_EFFECTS } from '../../effects/library/die-effects.js';
+import { BURST_CAP } from '../../effects/library/bursts.js';
 import { REACTIONS_SETTING, settingDefaults } from '../materials/defaults.js';
 import { damageThemeId } from '../themes/damage.js';
 import { dsnLook } from '../themes/dsn-look.js';
 import { tableThemes } from '../themes/library.js';
 import { GROUP } from '../sounds/register.js';
-import { damageTypeOf, effectContext, EFFECTS, REPLACED_BY, trailClass, v1Die } from './classes.js';
+import {
+  damageTypeOf,
+  effectContext,
+  EFFECTS,
+  isBurst,
+  pictureOf,
+  REPLACED_BY,
+  trailClass,
+  v1Die,
+} from './classes.js';
+import { dieFacts, messageIdOf } from './context.js';
 import { jb2a } from './jb2a.js';
+import { createMacroRunner } from './macros.js';
 import { playMoment } from './moments.js';
 import { isScene, SCENES } from './scenes.js';
+import { effectOn, effectSetting, focusGain, KEPT_ID, KEPT_RULES } from './settings.js';
 import { photosensitive, stageOf } from './stage.js';
 
 export const CELEBRATION_ID = 'DicerCelebration';
@@ -17,7 +31,7 @@ function startEffect(sfx, mod, effect) {
   const real = Object.hasOwn(DIE_EFFECTS, mod.id);
   try {
     const stage = stageOf(sfx.box);
-    const die = v1Die(sfx.dicemesh, stage, { real });
+    const die = v1Die(sfx.dicemesh, stage, { real, messageId: messageIdOf(sfx) });
     const played = jb2a().moduleFor(mod, effect);
     const handle = played.start(effectContext(sfx, mod, stage, die, effect));
     return typeof handle?.update === 'function' ? handle : null;
@@ -36,7 +50,11 @@ function updateEffect({ id, handle }, now) {
   }
 }
 
-function stopEffect({ id, handle }) {
+const bursts = new Set();
+
+function stopEffect(entry) {
+  const { id, handle } = entry;
+  bursts.delete(entry);
   try {
     handle.stop?.();
   } catch (err) {
@@ -143,9 +161,23 @@ const plays = (rule) =>
   (rule.effect && Object.hasOwn(EFFECTS, rule.effect.id)) ||
   sceneBeside(rule.effect) ||
   rule.sound ||
-  rule.moment;
+  rule.moment ||
+  rule.macro;
 
-export function celebrationsFor(theme, type, result, damageType = undefined) {
+function matches(rule, die) {
+  try {
+    return matchRule(rule, die) || (!!die.tagged && matchRule(rule, die.tagged));
+  } catch {
+    return false;
+  }
+}
+
+export const rulesFor = (rules, die) =>
+  die
+    ? (rules ?? []).filter((rule) => rule.enabled !== false && plays(rule) && matches(rule, die))
+    : [];
+
+export function celebrationsFor(theme, type, result, damageType = undefined, context = {}) {
   const faces = Number.parseInt(String(type).slice(1), 10);
   const die = {
     type: RULE_TYPES[type] ?? type,
@@ -154,49 +186,74 @@ export function celebrationsFor(theme, type, result, damageType = undefined) {
     faces: Number.isFinite(faces) ? faces : undefined,
     damageType,
   };
-  return theme.rules.filter(
-    (rule) => rule.enabled !== false && plays(rule) && matchRule(rule, die),
-  );
+  for (const [k, v] of Object.entries(context ?? {})) if (v !== undefined) die[k] = v;
+  return rulesFor(theme.rules, die);
 }
 
+export const factsOf = (dicemesh, messageId) =>
+  dieFacts(dicemesh, messageId, { damageType: damageTypeOf(dicemesh) ?? undefined });
+
 export function themeReplaces(finder) {
-  return (dicemesh, effectId) => {
+  return (dicemesh, effectId, messageId = null) => {
     const ruleId = REPLACED_BY[effectId];
     const { type, result } = dicemesh?.die ?? {};
     if (!ruleId || result == null) return false;
     const theme = themeOf(dicemesh, type, finder.index);
     if (!theme) return false;
-    const damage = damageTypeOf(dicemesh) ?? undefined;
-    return celebrationsFor(theme, type, result, damage).some((rule) => rule.id === ruleId);
+    return rulesFor(theme.rules, factsOf(dicemesh, messageId)).some((rule) => rule.id === ruleId);
   };
 }
 
-export function celebrationClass(DiceSFX, { finder = createThemeFinder(), voices = null } = {}) {
+export function insideElementOf(dicemesh) {
+  const a = dicemesh?.die?.appearance;
+  if (!a?.material) return null;
+  const inside = a.materialSettings?.inside ?? settingDefaults(a.material).inside;
+  return elementOf({ interior: { type: inside } });
+}
+
+const runMacro = createMacroRunner();
+
+export function playRules(sfx, rules, die, { owner, voices = null, macro = runMacro, source }) {
+  const draws = !photosensitive();
+  const messageId = messageIdOf(sfx);
+  for (const rule of rules) {
+    const sound = voices?.effectSound(rule.sound);
+    if (sound) sfx.playSound(sound, (rule.sound.volume ?? 1) * focusGain());
+    playMoment(rule, owner, sfx);
+    macro?.(rule, die, { messageId, source });
+    const mod = Object.hasOwn(EFFECTS, rule.effect?.id) ? EFFECTS[rule.effect.id] : null;
+    const handle = mod && draws ? startEffect(sfx, mod, rule.effect) : null;
+    if (handle) sfx.running.push({ id: mod.id, handle });
+    const beside = sceneBeside(rule.effect);
+    if (beside && draws && !sfx.running.some((r) => isScene(r.id))) {
+      const played = startEffect(sfx, SCENES[beside.id], beside);
+      if (played) sfx.running.push({ id: beside.id, handle: played });
+    }
+  }
+}
+
+export function insideBurst(sfx, die, rules) {
+  if (die?.dsnType !== 'd20' || die.value !== 20 || photosensitive()) return null;
+  const element = insideElementOf(sfx.dicemesh);
+  if (!element || elementOf(null, damageTypeOf(sfx.dicemesh))) return null;
+  const id = `burst-${element}`;
+  if (!Object.hasOwn(EFFECTS, id) || !effectOn('elementalCritBursts')) return null;
+  const shows = (r) => isBurst(r.effect?.id) || isScene(r.effect?.id) || sceneBeside(r.effect);
+  if (rules.some(shows) || bursts.size >= BURST_CAP) return null;
+  const handle = startEffect(sfx, EFFECTS[id], { id });
+  if (!handle) return null;
+  const entry = { id, handle };
+  bursts.add(entry);
+  sfx.running.push(entry);
+  return entry;
+}
+
+function runningClass(DiceSFX) {
   return class extends DiceSFX {
-    static id = CELEBRATION_ID;
     static group = GROUP;
-    // DsN would skip the sound too: play() checks the mode itself and draws nothing
     static IGNORE_PHOTOSENSITIVE_MODE = true;
 
-    async play() {
-      const { type, result } = this.dicemesh.die;
-      const theme = result == null ? null : themeOf(this.dicemesh, type, finder.index);
-      this.running = [];
-      const draws = !photosensitive();
-      const damage = damageTypeOf(this.dicemesh) ?? undefined;
-      for (const rule of theme ? celebrationsFor(theme, type, result, damage) : []) {
-        const sound = voices?.effectSound(rule.sound);
-        if (sound) this.playSound(sound, rule.sound.volume ?? 1);
-        playMoment(rule, theme, this);
-        const mod = Object.hasOwn(EFFECTS, rule.effect?.id) ? EFFECTS[rule.effect.id] : null;
-        const handle = mod && draws ? startEffect(this, mod, rule.effect) : null;
-        if (handle) this.running.push({ id: mod.id, handle });
-        const beside = sceneBeside(rule.effect);
-        if (beside && draws && !this.running.some((r) => isScene(r.id))) {
-          const played = startEffect(this, SCENES[beside.id], beside);
-          if (played) this.running.push({ id: beside.id, handle: played });
-        }
-      }
+    settle() {
       if (this.running.length) return true;
       this.destroyed = true;
       return false;
@@ -221,12 +278,93 @@ export function celebrationClass(DiceSFX, { finder = createThemeFinder(), voices
   };
 }
 
+export function celebrationClass(
+  DiceSFX,
+  { finder = createThemeFinder(), voices = null, macro = runMacro } = {},
+) {
+  return class extends runningClass(DiceSFX) {
+    static id = CELEBRATION_ID;
+
+    async play() {
+      const { type, result } = this.dicemesh.die;
+      this.running = [];
+      if (result == null) return this.settle();
+      const theme = themeOf(this.dicemesh, type, finder.index);
+      const die = factsOf(this.dicemesh, messageIdOf(this));
+      const rules = theme ? rulesFor(theme.rules, die) : [];
+      playRules(this, rules, die, { owner: theme, voices, macro, source: theme?.id });
+      insideBurst(this, die, rules);
+      return this.settle();
+    }
+  };
+}
+
+export function keptRulesOf(read = () => effectSetting(KEPT_RULES)) {
+  let raw = null;
+  let world = [];
+  let users = new Map();
+  const quiet = () => {};
+  return (userId) => {
+    const now = read();
+    if (now !== raw) {
+      raw = now;
+      world = normalizeRules(now?.world, 'world', quiet);
+      users = new Map(
+        Object.entries(now?.users ?? {}).map(([id, list]) => [
+          id,
+          normalizeRules(list, 'user', quiet),
+        ]),
+      );
+    }
+    return [...world, ...((userId && users.get(userId)) || [])];
+  };
+}
+
+const KEPT_OWNER = Object.freeze({ id: 'dicer-1' });
+
+export function keptRulesClass(
+  DiceSFX,
+  {
+    voices = null,
+    rulesOf = keptRulesOf(),
+    macro = runMacro,
+    name = 'DICER.V2.Effects.Rules.Name',
+  } = {},
+) {
+  return class extends runningClass(DiceSFX) {
+    static id = KEPT_ID;
+    static specialEffectName = name;
+    static picture = pictureOf('celebrate');
+
+    async play() {
+      this.running = [];
+      const die =
+        this.dicemesh?.die?.result == null ? null : factsOf(this.dicemesh, messageIdOf(this));
+      const rules = die ? rulesFor(rulesOf(die.userId), die) : [];
+      playRules(this, rules, die, { owner: KEPT_OWNER, voices, macro, source: 'kept' });
+      return this.settle();
+    }
+  };
+}
+
+export const KEPT_LINE = Object.freeze({ diceType: '*', onResult: ['*'], specialEffect: KEPT_ID });
+
+export function registerKeptRules(dice3d, DiceSFX, { voices = null, withLine = false } = {}) {
+  dice3d.addSFXMode(keptRulesClass(DiceSFX, { voices }));
+  if (withLine) dice3d.addSFXDefaults([{ ...KEPT_LINE, onResult: [...KEPT_LINE.onResult] }]);
+}
+
 export const THEME_TRAIL_ID = 'DicerThemeTrail';
 
 /** What every Dicer material does on a roll: its theme's own trail in flight, its rules on landing. */
 export function celebrationReaction(DiceSFX, { voices = null, finder = createThemeFinder() } = {}) {
   const specialEffect = celebrationClass(DiceSFX, { voices, finder });
-  const trailOf = (dice) => entryOf(dice, dice.die?.type, finder.index)?.appearance;
+  const trailOf = (dice) => {
+    const look = entryOf(dice, dice.die?.type, finder.index)?.appearance;
+    if (look?.trail) return look;
+    const element = insideElementOf(dice);
+    return element ? { trail: { element } } : look;
+  };
   const trail = trailClass(DiceSFX, THEME_TRAIL_ID, { id: THEME_TRAIL_ID, lookOf: trailOf });
   return (material) =>
     material
