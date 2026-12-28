@@ -22,8 +22,7 @@ class DiceSystem {
   }
 }
 
-const dice3dWith = (flag) => ({
-  ...(flag === undefined ? {} : { shapesWithoutModel: flag }),
+const dice3dWith = () => ({
   addDiceShape: vi.fn(),
   addSystem: vi.fn(),
   addDicePreset: vi.fn(),
@@ -49,23 +48,27 @@ describe('v2 crystal and bullet dice', () => {
     expect(SHAPE_TYPES).toEqual(['d4crystal', 'd6bullet', 'd8crystal', 'd10crystal']);
   });
 
-  it('draws them only on a Dice So Nice that says it can', () => {
+  it('draws them only on a Dice So Nice that can, from 7.1.0 on', () => {
     expect(canDrawShapes(undefined)).toBe(false);
-    expect(canDrawShapes(dice3dWith(undefined))).toBe(false);
-    expect(canDrawShapes(dice3dWith(true))).toBe(true);
+    expect(canDrawShapes('7.0.1')).toBe(false);
+    expect(canDrawShapes('6.9.9')).toBe(false);
+    expect(canDrawShapes('7.1.0')).toBe(true);
+    expect(canDrawShapes('7.1')).toBe(true);
+    expect(canDrawShapes('7.2.3')).toBe(true);
+    expect(canDrawShapes('8.0.0')).toBe(true);
   });
 
   it('registers nothing on a Dice So Nice that cannot draw them', () => {
-    const dice3d = dice3dWith(undefined);
-    expect(registerShapeSystems(dice3d, DiceSystem, (k) => k)).toBe(false);
+    const dice3d = dice3dWith();
+    expect(registerShapeSystems(dice3d, DiceSystem, (k) => k, '7.0.1')).toBe(false);
     expect(dice3d.addDiceShape).not.toHaveBeenCalled();
     expect(dice3d.addSystem).not.toHaveBeenCalled();
     expect(dice3d.addDicePreset).not.toHaveBeenCalled();
   });
 
   it('registers each shape once, with a rounded and a sharp dice set', () => {
-    const dice3d = dice3dWith(true);
-    expect(registerShapeSystems(dice3d, DiceSystem, (k) => k)).toBe(true);
+    const dice3d = dice3dWith();
+    expect(registerShapeSystems(dice3d, DiceSystem, (k) => k, '7.1.0')).toBe(true);
     expect(dice3d.addDiceShape.mock.calls.map(([b]) => b.name)).toEqual([
       'dicer.d4crystal',
       'dicer.d6bullet',
@@ -83,7 +86,7 @@ describe('v2 crystal and bullet dice', () => {
     expect(presets).toContainEqual(['dicer-shapes-sharp', 'd6', 'dicer.d6bullet']);
     const d10 = dice3d.addDicePreset.mock.calls.find(([p]) => p.type === 'd10')[0];
     expect(d10.labels).toEqual(['1', '2', '3', '4', '5', '6', '7', '8', '9', '0']);
-    registerShapeSystems(dice3d, DiceSystem, (k) => k);
+    registerShapeSystems(dice3d, DiceSystem, (k) => k, '7.1.0');
     expect(dice3d.addDiceShape).toHaveBeenCalledTimes(4);
   });
 
@@ -119,7 +122,7 @@ describe('v2 crystal and bullet dice', () => {
     const theme = themed({ d4: 'crystal', d8: 'crystal' });
     expect(dsnAppearance(theme).d8?.system).not.toBe('dicer-shapes');
     forgetLooks();
-    registerShapeSystems(dice3dWith(true), DiceSystem, (k) => k);
+    registerShapeSystems(dice3dWith(), DiceSystem, (k) => k, '7.1.0');
     const look = dsnAppearance(theme);
     expect(look.d4.system).toBe('dicer-shapes');
     expect(look.d8.system).toBe('dicer-shapes');
@@ -128,7 +131,7 @@ describe('v2 crystal and bullet dice', () => {
   });
 
   it('uses the sharp shapes for a look without rounded edges', () => {
-    registerShapeSystems(dice3dWith(true), DiceSystem, (k) => k);
+    registerShapeSystems(dice3dWith(), DiceSystem, (k) => k, '7.1.0');
     expect(shapeSystemFor({ shapes: { d6: 'bullet' }, edges: { radius: 0 } }, 'd6')).toBe(
       'dicer-shapes-sharp',
     );

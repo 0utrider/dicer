@@ -15,7 +15,22 @@ const LABELS = Object.freeze({
 
 export const shapeName = (shapeType) => `dicer.${shapeType}`;
 export const shapeSystemId = (rounded = true) => `dicer-shapes${rounded ? '' : '-sharp'}`;
-export const canDrawShapes = (dice3d) => dice3d?.shapesWithoutModel === true;
+export const SHAPES_SINCE = '7.1.0';
+const dsnVersion = () => globalThis.game?.modules?.get('dice-so-nice')?.version;
+const parts = (v) =>
+  String(v ?? '')
+    .split('.')
+    .map((n) => parseInt(n, 10) || 0);
+
+export function canDrawShapes(version = dsnVersion()) {
+  if (!version) return false;
+  const have = parts(version);
+  const need = parts(SHAPES_SINCE);
+  for (let i = 0; i < need.length; i++) {
+    if ((have[i] ?? 0) !== need[i]) return (have[i] ?? 0) > need[i];
+  }
+  return true;
+}
 
 export function turnsBetween(shape) {
   const angle = {};
@@ -60,8 +75,9 @@ export function registerShapeSystems(
   dice3d,
   DiceSystem,
   localize = (k) => globalThis.game?.i18n?.localize(k) ?? k,
+  version = dsnVersion(),
 ) {
-  if (!canDrawShapes(dice3d) || !dice3d.addDiceShape) return false;
+  if (!canDrawShapes(version) || !dice3d?.addDiceShape) return false;
   if (registered.has(dice3d)) return true;
   for (const shapeType of SHAPE_TYPES) dice3d.addDiceShape(shapeBundle(shapeType));
   for (const rounded of [true, false]) {
