@@ -254,3 +254,9 @@ describe('effectiveRules', () => {
     expect(effectiveRules({})).toEqual([]);
   });
 });
+
+describe('rule sounds', () => {
+  it('keeps the volume of a built-in sound', () => {
+    expect(rule({ effect: null, sound: { builtin: 'chime', volume: 0.8 } }).sound).toEqual({ builtin: 'chime', volume: 0.8 });
+  });
+});

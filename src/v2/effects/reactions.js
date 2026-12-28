@@ -5,7 +5,7 @@ import { damageThemeId } from '../themes/damage.js';
 import { dsnLook } from '../themes/dsn-look.js';
 import { tableThemes } from '../themes/library.js';
 import { GROUP } from '../sounds/register.js';
-import { damageTypeOf, effectContext, EFFECTS, trailClass, v1Die } from './classes.js';
+import { damageTypeOf, effectContext, EFFECTS, REPLACED_BY, trailClass, v1Die } from './classes.js';
 import { jb2a } from './jb2a.js';
 import { playMoment } from './moments.js';
 import { isScene, SCENES } from './scenes.js';
@@ -157,6 +157,18 @@ export function celebrationsFor(theme, type, result, damageType = undefined) {
   return theme.rules.filter(
     (rule) => rule.enabled !== false && plays(rule) && matchRule(rule, die),
   );
+}
+
+export function themeReplaces(finder) {
+  return (dicemesh, effectId) => {
+    const ruleId = REPLACED_BY[effectId];
+    const { type, result } = dicemesh?.die ?? {};
+    if (!ruleId || result == null) return false;
+    const theme = themeOf(dicemesh, type, finder.index);
+    if (!theme) return false;
+    const damage = damageTypeOf(dicemesh) ?? undefined;
+    return celebrationsFor(theme, type, result, damage).some((rule) => rule.id === ruleId);
+  };
 }
 
 export function celebrationClass(DiceSFX, { finder = createThemeFinder(), voices = null } = {}) {

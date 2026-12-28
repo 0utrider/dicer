@@ -14,6 +14,7 @@ import {
   createReactions,
   createThemeFinder,
   registerReactions,
+  themeReplaces,
 } from './effects/reactions.js';
 import { defaultToStudio, registerLighting } from './lighting.js';
 import { registerChoices } from './materials/choices.js';
@@ -74,7 +75,7 @@ export function onDiceSoNiceReady(dice3d) {
     console.error('dicer: cannot register the d20 icons', err);
   }
   try {
-    registerEffects(dice3d, DiceSFX);
+    registerEffects(dice3d, DiceSFX, { replaced: themeReplaces(finder) });
   } catch (err) {
     console.error('dicer: cannot register the effects', err);
   }

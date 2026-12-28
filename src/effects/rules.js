@@ -159,13 +159,12 @@ function normalizeMoment(raw) {
 
 function normalizeSound(raw) {
   if (!isObj(raw)) return null;
-  if (isStr(raw.builtin)) return { builtin: raw.builtin };
-  if (isStr(raw.src)) {
-    const out = { src: raw.src };
-    if (Number.isFinite(raw.volume)) out.volume = clamp(raw.volume, 0, 1);
-    return out;
-  }
-  return null;
+  let out;
+  if (isStr(raw.builtin)) out = { builtin: raw.builtin };
+  else if (isStr(raw.src)) out = { src: raw.src };
+  else return null;
+  if (Number.isFinite(raw.volume)) out.volume = clamp(raw.volume, 0, 1);
+  return out;
 }
 
 /**

@@ -14,6 +14,7 @@ import {
   THEME_TRAIL_ID,
   themeIndex,
   themeOf,
+  themeReplaces,
 } from '../../src/v2/effects/reactions.js';
 import { registerBodies } from '../../src/v2/materials/bodies.js';
 import { settingDefaults } from '../../src/v2/materials/defaults.js';
@@ -269,6 +270,39 @@ describe('v2 theme celebrations as material reactions', () => {
       sfx.playSound = (src, volume) => volumes.push([src, volume]);
       return { played: await sfx.play(), volumes, dice, box };
     }
+
+    it('a theme`s own nat 20 and nat 1 rules stand in for the default effects', () => {
+      const t = make([
+        {
+          id: 'dicer.nat20',
+          die: 'd20',
+          result: { kind: 'value', value: 20 },
+          sound: { src: 'a.ogg' },
+        },
+      ]);
+      const replaced = themeReplaces(finderOf(t));
+      const dice = dieOf(board(), dsnAppearance(t).global);
+      Object.assign(dice.die, { type: 'd20', result: 20 });
+      expect(replaced(dice, 'celebrate')).toBe(true);
+      expect(replaced(dice, 'fumble')).toBe(false);
+      expect(replaced(dice, 'light-burst')).toBe(false);
+      dice.die.result = 19;
+      expect(replaced(dice, 'celebrate')).toBe(false);
+    });
+
+    it('a rule with another id leaves the default effect', () => {
+      const t = make([
+        {
+          id: 'big-crit',
+          die: 'd20',
+          result: { kind: 'value', value: 20 },
+          sound: { src: 'a.ogg' },
+        },
+      ]);
+      const dice = dieOf(board(), dsnAppearance(t).global);
+      Object.assign(dice.die, { type: 'd20', result: 20 });
+      expect(themeReplaces(finderOf(t))(dice, 'celebrate')).toBe(false);
+    });
 
     it('plays a landing`s own sound file at its volume, with no effect', async () => {
       const t = make([{ id: 'land', sound: { src: 'modules/pack/x.ogg', volume: 0.4 } }]);

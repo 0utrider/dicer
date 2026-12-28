@@ -238,7 +238,10 @@ export function registerThemeSettings(choice, settings = globalThis.game.setting
     config: false,
     type: String,
     default: 'default',
-    onChange: (id) => choice.onSetting(id),
+    onChange: (id) => {
+      if (settings.get(MODULE, 'theme') !== id) return;
+      choice.onSetting(id);
+    },
   });
   settings.register(MODULE, 'worldThemes', {
     scope: 'world',

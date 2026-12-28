@@ -12,6 +12,9 @@
 - **Dicer's effects have pictures in Dice So Nice.** In the special effects list, every Dicer effect showed the same wand. Each one now shows a d20 with that effect playing, like Dice So Nice's own. The crit scenes have their own heading, **Dicer crit scenes**, apart from the effects that play on a die.
 - **Dice look like Dicer 1 again under Dicer's studio light.** Players who never picked an **Ambiance** in Dice So Nice now get Dicer's studio lighting, the light Dicer 1 drew its dice in. Metal dice show it most, with warmer, crisper reflections. It is set once, and you can pick another Ambiance in Dice So Nice's settings.
 - **Buttons instead of dropdowns** in the settings windows of Dicer's materials and inks, as in Dicer's theme editor.
+- **Fixed: one player's theme went onto everyone's dice.** When a player picked a theme, the other connected players' dice changed to it too ([#29](https://github.com/roileaf/dicer/issues/29)).
+- **Fixed: a built-in sound in a theme's rule ignored its volume.** `{ builtin, volume }` now plays at that volume, as THEME-API.md says.
+- **A theme's own nat 20 and nat 1 rules replace Dicer's default effects again.** A rule with the id `dicer.nat20` or `dicer.nat1` plays instead of Dicer's celebrate or fumble, as in Dicer 1, so the two no longer play together.
 - **Fixed: jelly d2s looked pale.** The coin is much thinner than the other dice, so its colour is made deeper to match them, and jelly lost that. A jelly d2 now has the same colour as the rest of its set.
 - **Fixed: the theme editor's Throw could glow.** The dice it threw took the number ink of your own Dice So Nice look, such as glow ink, wherever the edited look didn't name one. They now show only the edited look.
 

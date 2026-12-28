@@ -25,6 +25,7 @@ const SPARKS_MS = 450;
 const SHAKE_PX = 6;
 
 export const SPARK_STRENGTH = 0.9;
+export const REPLACED_BY = Object.freeze({ celebrate: 'dicer.nat20', fumble: 'dicer.nat1' });
 
 export function damageTypeOf(dicemesh) {
   const role = dicemesh?.die?.role;
@@ -126,7 +127,7 @@ export function effectContext(sfx, mod, stage, die, effect = {}) {
   };
 }
 
-export function effectClass(DiceSFX, mod, name) {
+export function effectClass(DiceSFX, mod, name, { replaced = () => false } = {}) {
   return class extends DiceSFX {
     static id = sfxId(mod.id);
     static specialEffectName = name;
@@ -134,6 +135,10 @@ export function effectClass(DiceSFX, mod, name) {
     static group = isScene(mod.id) ? SCENE_GROUP : GROUP;
 
     async play() {
+      if (replaced(this.dicemesh, mod.id)) {
+        this.destroyed = true;
+        return false;
+      }
       this.stage = stageOf(this.box);
       const die = v1Die(this.dicemesh, this.stage, { real: Object.hasOwn(DIE_EFFECTS, mod.id) });
       try {
@@ -307,13 +312,14 @@ export function defaultLines() {
   return lines;
 }
 
-export function registerEffects(dice3d, DiceSFX) {
+export function registerEffects(dice3d, DiceSFX, { replaced } = {}) {
   const ids = [];
   const add = (cls) => {
     dice3d.addSFXMode(cls);
     ids.push(cls.id);
   };
-  for (const mod of Object.values(EFFECTS)) add(effectClass(DiceSFX, mod, effectName(mod.id)));
+  for (const mod of Object.values(EFFECTS))
+    add(effectClass(DiceSFX, mod, effectName(mod.id), { replaced }));
   add(trailClass(DiceSFX, effectName('trail')));
   add(sparksClass(DiceSFX, effectName('impact-sparks')));
   dice3d.addSFXDefaults(defaultLines());
