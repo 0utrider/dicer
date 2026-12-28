@@ -1696,7 +1696,15 @@
       },
       "Effects": {
         "trail": "Elemental trail",
-        "impact-sparks": "Impact sparks"
+        "impact-sparks": "Impact sparks",
+        "Rules": {
+          "Name": "Dicer 1 trigger rules",
+          "Moved": "Dicer moved {count} of your Dicer 1 trigger rules to Dice So Nice's special effects. A rule's macro or Animater moment keeps running through Dicer.",
+          "Kept": "Dicer keeps playing {count} Dicer 1 trigger rules itself, through its \"Dicer 1 trigger rules\" special effect: {names}. They need more than a Dice So Nice line can hold (an outcome, actor, formula, card text, JB2A file, macro or moment), or their player has no saved special effects list yet."
+        },
+        "Settings": {
+          "QuietHint": "Lower Dicer's effect and pet sounds while this browser tab or window is not focused. Dice So Nice's dice sounds keep their volume."
+        }
       },
       "Quality": {
         "Hint": "Auto starts at High and steps down when rolls stay slow, remembering it for next time. Lower tiers draw the insides of resin dice with fewer steps and fewer particles. Dice So Nice's own display quality stays in its Display settings."

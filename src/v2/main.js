@@ -15,9 +15,12 @@ import {
   celebrationReaction,
   createReactions,
   createThemeFinder,
+  registerKeptRules,
   registerReactions,
   themeReplaces,
 } from './effects/reactions.js';
+import { needsKeptLine, registerRulesMigration } from './effects/rules-migration.js';
+import { registerEffectSettings } from './effects/settings.js';
 import { defaultToStudio, registerLighting } from './lighting.js';
 import { registerChoices } from './materials/choices.js';
 import { registerBodies } from './materials/bodies.js';
@@ -81,6 +84,7 @@ export function onDiceSoNiceReady(dice3d) {
   }
   try {
     registerEffects(dice3d, DiceSFX, { replaced: themeReplaces(finder) });
+    registerKeptRules(dice3d, DiceSFX, { voices, withLine: needsKeptLine() });
   } catch (err) {
     console.error('dicer: cannot register the effects', err);
   }
@@ -176,6 +180,8 @@ Hooks.once('init', () => {
   registerHandSelectSetting();
   registerGhostSetting();
   registerSheetButtonSetting();
+  registerEffectSettings();
+  registerRulesMigration();
   const module = game.modules.get(MODULE);
   if (module)
     module.api = {

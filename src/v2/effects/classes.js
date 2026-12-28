@@ -6,8 +6,10 @@ import { DIE_EFFECTS } from '../../effects/library/die-effects.js';
 import { localScaleOf } from '../materials/bodies.js';
 import { GROUP, MODULE_ID } from '../sounds/register.js';
 import { tierConfig } from '../quality/state.js';
+import { messageIdOf, messageOf, rollerOf } from './context.js';
 import { jb2a } from './jb2a.js';
 import { isScene, SCENES } from './scenes.js';
+import { effectOn, effectSetting } from './settings.js';
 import { reducedMotion, stageOf } from './stage.js';
 
 export const EFFECTS = Object.freeze({ ...DIE_EFFECTS, ...CATALOGUE, ...BURSTS, ...SCENES });
@@ -33,7 +35,7 @@ export function damageTypeOf(dicemesh) {
   return ROLE_DAMAGE[role] ?? role;
 }
 
-export function v1Die(dicemesh, stage, { real = false } = {}) {
+export function v1Die(dicemesh, stage, { real = false, messageId = null } = {}) {
   const position = new Vector3();
   const world = new Vector3();
   const sync = () => stage.toStage((dicemesh.parent ?? dicemesh).getWorldPosition(world), position);
@@ -68,6 +70,7 @@ export function v1Die(dicemesh, stage, { real = false } = {}) {
     geometry: proxy.geometry,
     appearance: null,
     trail: 1,
+    fx: [{ user: rollerOf(dicemesh, messageOf(messageId)) }],
     sync,
   };
 }
@@ -80,6 +83,7 @@ export function fxUniforms(dicemesh) {
 export function shake(amount, ms, layer = globalThis.game?.dice3d?.canvas) {
   const amp = SHAKE_PX * Math.min(1, Math.max(0, Number(amount) || 0));
   if (!layer?.animate || !(amp > 0) || !(ms > 0) || reducedMotion()) return;
+  if (!effectOn('screenShake')) return;
   const frames = [];
   const n = Math.max(4, Math.round(ms / 40));
   const seed = Math.random() * 6.283;
@@ -121,13 +125,16 @@ export function effectContext(sfx, mod, stage, die, effect = {}) {
     isolate: (target) => (target === die ? fxUniforms(sfx.dicemesh) : null),
     shake: (amount, ms) => shake(amount, ms),
     reducedMotion: reducedMotion(),
-    setting: () => undefined,
+    setting: (key) => effectSetting(key),
     box: null,
     stage,
   };
 }
 
+export const isBurst = (id) => typeof id === 'string' && id.startsWith('burst-');
+
 export function effectClass(DiceSFX, mod, name, { replaced = () => false } = {}) {
+  const burst = isBurst(mod.id);
   return class extends DiceSFX {
     static id = sfxId(mod.id);
     static specialEffectName = name;
@@ -135,12 +142,18 @@ export function effectClass(DiceSFX, mod, name, { replaced = () => false } = {})
     static group = isScene(mod.id) ? SCENE_GROUP : GROUP;
 
     async play() {
-      if (replaced(this.dicemesh, mod.id)) {
+      if (
+        replaced(this.dicemesh, mod.id, messageIdOf(this)) ||
+        (burst && !effectOn('elementalCritBursts'))
+      ) {
         this.destroyed = true;
         return false;
       }
       this.stage = stageOf(this.box);
-      const die = v1Die(this.dicemesh, this.stage, { real: Object.hasOwn(DIE_EFFECTS, mod.id) });
+      const die = v1Die(this.dicemesh, this.stage, {
+        real: Object.hasOwn(DIE_EFFECTS, mod.id),
+        messageId: messageIdOf(this),
+      });
       try {
         const color = typeof this.options?.color === 'string' ? { color: this.options.color } : {};
         const played = jb2a().moduleFor(mod, color);
@@ -198,7 +211,11 @@ export function trailClass(DiceSFX, name, { id = TRAIL_ID, lookOf = null } = {})
         ownTrails.add(this.dicemesh);
         this.die.appearance = look;
       }
-      if (!(lookOf ? look?.trail : this.die.damageType) || reducedMotion()) {
+      if (
+        !(lookOf ? look?.trail : this.die.damageType) ||
+        reducedMotion() ||
+        !effectOn('elementalTrails')
+      ) {
         this.destroyed = true;
         return false;
       }
@@ -239,7 +256,7 @@ export function sparksClass(DiceSFX, name) {
 
     async play() {
       const hit = this.hit;
-      if (!hit?.position || hit.kind !== 'table' || reducedMotion()) {
+      if (!hit?.position || hit.kind !== 'table' || reducedMotion() || !effectOn('impactEffects')) {
         this.destroyed = true;
         return false;
       }
