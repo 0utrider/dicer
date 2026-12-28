@@ -92,6 +92,9 @@ export function handOffered({ game } = env()) {
 
 export function handOn({ game } = env()) {
   if (!handAvailable({ game })) return false;
+  const mine = read(game, MODULE, 'handRolls', '');
+  if (mine === 'off') return false;
+  if (mine === 'always') return true;
   const own = dsnOwn(game.user).interactiveThrowsUser ?? 'default';
   if (own === 'default') return String(read(game, DSN, 'interactiveThrows', '0')) === '2';
   return own === 'on';
@@ -122,6 +125,9 @@ export async function stepMode(e = env()) {
 }
 
 async function setHand(want, game) {
+  const mine = read(game, MODULE, 'handRolls', '');
+  if ((want && mine === 'off') || (!want && mine === 'always'))
+    await game.settings.set(MODULE, 'handRolls', '');
   if (!want && !handOn({ game })) return;
   const user = game.user;
   const world = String(read(game, DSN, 'interactiveThrows', '0'));
@@ -319,9 +325,12 @@ export function registerModeSwitch(hooks = globalThis.Hooks) {
   hooks.on('clientSettingChanged', (key) => {
     if (key === `core.${DICE_SETTING}`) paint();
   });
-  hooks.on('updateSetting', (doc) => {
-    if (String(doc?.key ?? '').startsWith(`${DSN}.`)) paint();
-  });
+  const watched = (doc) => {
+    const key = String(doc?.key ?? '');
+    if (key.startsWith(`${DSN}.`) || key === `${MODULE}.handRolls`) paint();
+  };
+  hooks.on('updateSetting', watched);
+  hooks.on('createSetting', watched);
   hooks.on('updateUser', (user, changed) => {
     if (user?.isSelf && changed?.flags?.[DSN]) paint();
   });

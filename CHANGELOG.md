@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.3
+
+- **Fixed: rolls were made for you while the dice switch showed "throw by hand".** A "roll for me" choice carried over from Dicer 1 won over the switch. Picking "throw by hand" now clears it, and the switch only shows the hand when your rolls really wait for your throw.
+
 ## 2.0.2
 
 - **Damage dice wear Dicer's damage looks again.** Fire is dark resin with flames inside, cold has frost, electricity a storm, slashing, piercing and bludgeoning are antique metal, and so on for every PF2e and dnd5e damage type. Each lands with its effect and sound, as in Dicer 1: embers and a blaze for fire, frost for cold, a hack, skewer or punch for physical damage. PF2e types that Dice So Nice doesn't know (electricity, sonic, vitality, void, mental, spirit, bleed, precision and the physical ones) get their own roles. The GM can change each type in Dice So Nice's **Dice Roles** window, or turn the looks off with **Dicer damage looks**. Add-on damage themes still win.

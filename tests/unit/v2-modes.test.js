@@ -36,6 +36,7 @@ function world({
   gm = false,
   allowed = 'all',
   likeV1 = true,
+  handRolls = '',
   confirm = async () => true,
 } = {}) {
   const values = new Map([
@@ -43,6 +44,7 @@ function world({
     ['dicer.manualStash', {}],
     ['dicer.handRollsAllowed', allowed],
     ['dicer.handDiceLikeV1', likeV1],
+    ['dicer.handRolls', handRolls],
     ['dice-so-nice.interactiveThrows', '1'],
     ['dice-so-nice.allowInteractivity', true],
     ['dice-so-nice.persistentDice', true],
@@ -205,5 +207,33 @@ describe('v2 dice mode switch: modes', () => {
     const w = world({ likeV1: false });
     await setMode('hand', w);
     expect(w.user.getFlag('dice-so-nice', 'settings').interactiveThrowsAutoSpawn).toBeUndefined();
+  });
+});
+
+describe('v2 dice mode switch: Dicer\'s own hand setting', () => {
+  it('does not show the hand while Dicer\'s own setting rolls for the player', () => {
+    const e = world({ own: { interactiveThrowsUser: 'on' }, handRolls: 'off' });
+    expect(currentMode(e)).toBe('auto');
+    expect(currentMode(world({ own: { interactiveThrowsUser: 'on' } }))).toBe('hand');
+  });
+
+  it('clears a leftover Dicer 1 "off" when the player picks throw by hand', async () => {
+    const e = world({ own: { interactiveThrowsUser: 'on' }, handRolls: 'off' });
+    expect(await setMode('hand', e)).toBe(true);
+    expect(e.values.get('dicer.handRolls')).toBe('');
+    expect(currentMode(e)).toBe('hand');
+  });
+
+  it('clears "always" when the player leaves throw by hand', async () => {
+    const e = world({ own: { interactiveThrowsUser: 'on' }, handRolls: 'always' });
+    expect(await setMode('auto', e)).toBe(true);
+    expect(e.values.get('dicer.handRolls')).toBe('');
+    expect(currentMode(e)).toBe('auto');
+  });
+
+  it('leaves Dicer\'s setting alone when it agrees', async () => {
+    const e = world({ handRolls: 'off' });
+    await setMode('auto', e);
+    expect(e.values.get('dicer.handRolls')).toBe('off');
   });
 });
