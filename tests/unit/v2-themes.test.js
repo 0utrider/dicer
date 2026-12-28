@@ -81,7 +81,7 @@ describe('v2 themes as DsN looks (DsN 5.9)', () => {
       finish: 'patina',
       roughness: 47,
     });
-    expect(materialSettingsOf(theme('silver-brushed').appearance).finish).toBe('polished');
+    expect(materialSettingsOf(theme('silver-brushed').appearance).finish).toBe('brushed');
     expect(dsnLook(theme('jelly-belly').appearance).material).toBe('dicer.body-jelly');
   });
 

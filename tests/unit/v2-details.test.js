@@ -496,7 +496,7 @@ describe('v2 material settings: DsN`s own dialog, groups and showIf', () => {
 
   it('shows metal`s second colour only for the aged finishes, as v1 does', () => {
     expect(shown(createBodyMaterial(DiceMaterial, 'metal')).color2).toEqual({
-      finish: ['patina', 'worn'],
+      finish: ['antique', 'patina', 'worn'],
     });
     expect(shown(createBodyMaterial(DiceMaterial, 'wood')).color2).toBeUndefined();
   });

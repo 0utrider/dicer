@@ -8,6 +8,11 @@ import * as metalFinishes from '../../render/extras/bodies/metal-finishes.js';
 import * as stone from '../../render/extras/bodies/stone.js';
 import * as wood from '../../render/extras/bodies/wood.js';
 import {
+  ANTIQUE_COLOR,
+  BODY_ROUGHNESS,
+  BRUSH_PARS,
+  BRUSHED_COLOR,
+  BRUSHED_TANGENT,
   FX_COLOR,
   FX_EMISSIVE,
   FX_PARS,
@@ -56,7 +61,15 @@ export function trackLocalScale(mat) {
 }
 
 const METAL_COAT = 0.001;
-const METAL_FINISHES = ['polished', 'mirror', 'patina', 'worn'];
+export const METAL_FINISHES = Object.freeze([
+  'polished',
+  'mirror',
+  'brushed',
+  'antique',
+  'patina',
+  'worn',
+]);
+export const BRUSHED_ANISOTROPY = 0.8;
 
 const MODULES = { iridescent, gem, wood, stone, bone };
 
@@ -165,6 +178,7 @@ export function bodyGlsl(type, finish = 'polished') {
     roughness: '',
     metalness: '',
     coat: '',
+    tangent: '',
   };
   if (MODULES[type]) {
     const p = modulePatch(type, presetsOf(type)[0]);
@@ -182,6 +196,17 @@ export function bodyGlsl(type, finish = 'polished') {
   } else if (type === 'pearl') {
     out.defines.push('DICER_PEARL');
     out.color = PEARL_COLOR;
+  } else if (type === 'metal' && finish === 'brushed') {
+    out.defines.push('DICER_BRUSHED');
+    out.pars = BRUSH_PARS;
+    out.color = BRUSHED_COLOR;
+    out.roughness = BODY_ROUGHNESS;
+    out.tangent = `#ifdef USE_ANISOTROPY\n${BRUSHED_TANGENT}\n#endif`;
+  } else if (type === 'metal' && finish === 'antique') {
+    out.defines.push('DICER_ANTIQUE');
+    out.noise = true;
+    out.color = ANTIQUE_COLOR;
+    out.roughness = BODY_ROUGHNESS;
   } else if (type === 'metal') {
     const p = metalFinishes.metalFinishPatch({ body: { type, finish } });
     if (p.defines) {
@@ -214,6 +239,7 @@ export function patchBodyShader(shader, glsl) {
     `${LABEL_MASK}\n${glsl.color}\n${LABEL_RESTORE}\n${DETAIL_COLOR}\n${FX_COLOR}`,
   );
   f = after(f, 'emissivemap_fragment', `${DETAIL_EMISSIVE}\n${FX_EMISSIVE}`);
+  if (glsl.tangent) f = after(f, 'normal_fragment_begin', glsl.tangent);
   f = after(f, 'roughnessmap_fragment', `${glsl.roughness}\n${DETAIL_ROUGHNESS}`);
   f = after(f, 'metalnessmap_fragment', `${glsl.metalness}\n${DETAIL_METALNESS}`);
   f = after(f, 'lights_physical_fragment', `${DETAIL_COAT}\n${glsl.coat}`);
@@ -276,7 +302,7 @@ export function createBodyMaterial(DiceMaterial, type) {
       id: 'color2',
       name: L('Body.SecondColor'),
       defaultValue: color2Default(type),
-      ...(type === 'metal' ? { showIf: { finish: ['patina', 'worn'] } } : {}),
+      ...(type === 'metal' ? { showIf: { finish: ['antique', 'patina', 'worn'] } } : {}),
     });
   material.addSettingRange({
     id: 'roughness',
@@ -319,6 +345,8 @@ export function applySettings(type, mat, settings) {
     ? settings.roughness / 100
     : roughnessDefault(type) / 100;
   mat.roughness = type === 'metal' && settings.finish === 'mirror' ? 0.02 : r;
+  if (type === 'metal' && 'anisotropy' in mat)
+    mat.anisotropy = settings.finish === 'brushed' ? BRUSHED_ANISOTROPY : 0;
 }
 
 export const BODY_TYPES = Object.freeze(Object.keys(BODIES));

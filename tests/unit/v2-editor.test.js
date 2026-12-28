@@ -128,7 +128,7 @@ describe('v2 theme editor', () => {
   });
 
   it('offers only the metal finishes Dice So Nice draws', () => {
-    expect(editorServices().finishes).toEqual(['polished', 'mirror', 'patina', 'worn']);
+    expect(editorServices().finishes).toEqual(['polished', 'mirror', 'brushed', 'antique', 'patina', 'worn']);
   });
 });
 

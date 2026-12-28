@@ -74,11 +74,34 @@ export const INSIDE_SHAPES = Object.freeze([
 const INCLUSIONS = ['flower', 'moss', 'butterfly'];
 const EXTRAS = ['none', ...EXTRA_KINDS];
 
+export const INSIDE_SWITCHES = Object.freeze(['interiors', 'insideMotion']);
+
+function switchOn(key, settings = globalThis.game?.settings) {
+  try {
+    return settings?.get('dicer', key) !== false;
+  } catch {
+    return true;
+  }
+}
+
 export const flags = () => ({
-  interiors: true,
+  interiors: switchOn('interiors'),
   interiorSteps: tierConfig().interiorSteps,
-  insideMotion: true,
+  insideMotion: switchOn('insideMotion'),
 });
+
+export function registerInsideSettings(settings = globalThis.game.settings) {
+  for (const key of INSIDE_SWITCHES)
+    settings.register('dicer', key, {
+      name: `DICER.Settings.${key}.Name`,
+      hint: `DICER.Settings.${key}.Hint`,
+      scope: 'client',
+      config: true,
+      type: Boolean,
+      default: true,
+      requiresReload: true,
+    });
+}
 
 const KEY_LIGHT_DIR = [-6, 4, 2].map((v) => v / Math.hypot(-6, 4, 2));
 
@@ -209,8 +232,9 @@ export function resinGlsl(a, diceType = 'd20') {
   let pars = '';
   let lighting = RESIN_REFRACTION;
   let live = false;
-  if (a.interior.type !== 'none') {
-    const p = insidePatch(a, flags());
+  const on = flags();
+  if (a.interior.type !== 'none' && on.interiors) {
+    const p = insidePatch(a, on);
     const interior = p.interior ?? interiorChunk(a.interior.type, a.interior.shape);
     defines.push(
       '#define DICER_INTERIOR',
@@ -228,7 +252,7 @@ export function resinGlsl(a, diceType = 'd20') {
       uShapeRot: { value: new Matrix3().fromArray(coin ? SHAPE_ROT.coin : SHAPE_ROT.die) },
       ...p.uniforms,
     });
-    live = insideMotion.wants(a, flags());
+    live = insideMotion.wants(a, on);
   }
   return { defines, pars, roughness: '', lighting: bodyFromTexel(lighting), uniforms, live };
 }
@@ -481,6 +505,7 @@ export function onDiceCollide({ dice }, now = performance.now()) {
 }
 
 export function registerInsideMotion(hooks = globalThis.Hooks) {
+  hooks.once?.('init', () => registerInsideSettings());
   hooks.on('diceSoNiceDiceFrame', (e) => void onDiceFrame(e));
   hooks.on('diceSoNiceDiceResult', (e) => void onDiceResult(e));
   hooks.on('diceSoNiceDiceCollide', (e) => void onDiceCollide(e));
