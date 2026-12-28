@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.0.4
+
+- **Fixed: "Elemental trail" showed nothing on dice without a damage type**, such as Dice So Nice's Try button or a line for plain dice. Those dice now leave a force trail; damage dice keep their own element.
+
 ## 2.0.3
 
 - **Dicer's settings come in folding groups**: dice looks, rolling, effects, sound, graphics, pets and roll stats, each with how many settings it holds. Open groups stay open when you come back, and searching unfolds them.

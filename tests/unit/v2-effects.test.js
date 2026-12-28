@@ -229,11 +229,13 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     expect(warn.mock.calls.map((c) => c[0])).toEqual([]);
   });
 
-  it('trails only dice with a damage role, until they rest', async () => {
+  it('trails a die in its damage type`s element, until it rests', async () => {
     const box = board();
     const Trail = trailClass(DiceSFX, 'Trail');
     expect(Trail.id).toBe(TRAIL_ID);
-    expect(await new Trail(box, dieMesh(box)).play()).toBe(false);
+    const plain = new Trail(box, dieMesh(box));
+    expect(await plain.play()).toBe(true);
+    expect(plain.die.damageType).toBe('force');
     const mesh = dieMesh(box, { role: 'fire' });
     const trail = new Trail(box, mesh);
     const now = vi.spyOn(performance, 'now');

@@ -22,6 +22,7 @@ export const pictureOf = (id) => `modules/${MODULE_ID}/${PICTURE_DIR}/${id}.webp
 
 const ROLE_DAMAGE = Object.freeze({ ice: 'cold' });
 const TRAIL_REST_MS = 600;
+const PLAIN_TRAIL = 'force';
 const TRAIL_MAX_MS = 12000;
 const SPARKS_MS = 450;
 const SHAKE_PX = 6;
@@ -211,8 +212,9 @@ export function trailClass(DiceSFX, name, { id = TRAIL_ID, lookOf = null } = {})
         ownTrails.add(this.dicemesh);
         this.die.appearance = look;
       }
+      if (!lookOf && !this.die.damageType) this.die.damageType = PLAIN_TRAIL;
       if (
-        !(lookOf ? look?.trail : this.die.damageType) ||
+        (lookOf && !look?.trail) ||
         reducedMotion() ||
         !effectOn('elementalTrails')
       ) {
