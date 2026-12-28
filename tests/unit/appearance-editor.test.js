@@ -1182,7 +1182,7 @@ describe('the appearance editor', () => {
     await click(app, '[data-action="saveMine"]');
     expect(flags.themes).toHaveLength(3);
     expect(flags.themes[2].id).toMatch(/^user\.u1\./);
-    expect(onSave).toHaveBeenCalledWith(flags.themes[2].id);
+    expect(onSave).toHaveBeenCalledWith(flags.themes[2].id, 'mine');
     expect(q(app, '[data-action="update"]')).toBeTruthy(); // now editing what was saved
     await mod.AppearanceEditor.DEFAULT_OPTIONS.actions.saveWorld.call(app);
     expect(store.worldThemes).toHaveLength(1);

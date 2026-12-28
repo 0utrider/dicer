@@ -131,7 +131,7 @@ export function themeBrowserClass() {
         openSettings: () => void openDsnSettings(),
         use: DicerThemeBrowser.#onUse,
         create: () => void openEditor({ onSave: refreshThemeBrowser }),
-        edit: (_e, t) => void openEditor({ themeId: t.dataset.theme, onSave: refreshThemeBrowser }),
+        edit: (_e, t) => void openEditor({ themeId: t.dataset.theme, onSave: afterEdit }),
         copy: (_e, t) => void openEditor({ base: t.dataset.theme, onSave: refreshThemeBrowser }),
         remove: DicerThemeBrowser.#onRemove,
         throw: DicerThemeBrowser.#onThrow,
@@ -425,6 +425,15 @@ export function openThemeBrowser({ target } = {}) {
 
 /** Draws an open window again after the themes changed. */
 export const refreshThemeBrowser = () => void (openWindow()?.rendered && openWindow().render());
+
+export async function afterEdit(id, mode, { load = loadTheme, use = pick, refresh = refreshThemeBrowser } = {}) {
+  refresh();
+  if (mode !== 'update') return;
+  const theme = await load(id);
+  if (!theme) return;
+  await use(theme);
+  refresh();
+}
 
 export function registerThemeBrowser(settings = game.settings, use = pick) {
   pick = use;

@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Update in the theme editor puts the theme on your dice.** Editing a theme from Dicer's theme browser and pressing Update now also makes it your dice's look, so a change such as sharp edges shows on the table even when your dice had drifted to a look of their own. Saving a copy as a new theme leaves your dice as they are.
+
 ## 2.0.10
 
 - **Physics decides the result, as in Dicer 1.** A new setting, "Physics decides the result", lets Dice So Nice's physics engine pick your numbers. With the Dicer button on "rolled for you", Dice So Nice throws the dice and the faces they land on are the result. On "throw by hand", the roll's dice appear on the table, and the faces your own throw lands on are the result (switch the Dicer button to "rolled for you" to have Dice So Nice throw them instead). Needs the GM to allow the 3D physics roll resolver in Dice So Nice's settings.

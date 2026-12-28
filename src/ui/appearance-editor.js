@@ -978,7 +978,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
     this.#clean = this.#snapshot();
     notify('info', loc(mode === 'update' ? 'DICER.Appearance.Updated' : 'DICER.Appearance.Saved'));
     try {
-      this.#onSave?.(plan.id);
+      Promise.resolve(this.#onSave?.(plan.id, mode)).catch(() => {});
     } catch {
       /* the caller's refresh failed: the theme is saved */
     }
