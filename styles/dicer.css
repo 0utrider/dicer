@@ -3944,6 +3944,18 @@ body.theme-light
   height: 100%;
   border: 0;
 }
+.dicer-theme-browser .dicer-target-pick {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 6px 0 4px;
+}
+.dicer-theme-browser .dicer-target-pick select {
+  width: 100%;
+}
+.dicer-theme-browser .dicer-used-for {
+  font-size: 0.85em;
+}
 
 #chat-controls .dicer-manual-group {
   display: flex;

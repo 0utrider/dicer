@@ -2,10 +2,19 @@ import { BROWSER_TABS, inAll, STUBS, stubView, tabEntries } from '../../api/addo
 import { applyAppearance, DSN, themeInUse, useTheme } from './apply.js';
 import { userTheme } from './choice.js';
 import { themeFontsLoaded } from './fonts.js';
-import { loadTheme, themesFor } from './library.js';
+import { loadTheme, themeById, themesFor, userThemes, worldThemes } from './library.js';
 import { PICTURE_TYPES, pictureQueue } from './pictures.js';
 import { openEditor, throwLook } from './editor.js';
 import { saveProfile } from './migrate.js';
+import { actorTheme } from './actors.js';
+import {
+  assignTarget,
+  clearTarget,
+  DEFAULT_TARGET,
+  ownedActors,
+  parseTarget,
+  targetContext,
+} from './targets.js';
 
 export { applyAppearance, themeInUse, useTheme };
 
@@ -127,6 +136,11 @@ export function themeBrowserClass() {
         remove: DicerThemeBrowser.#onRemove,
         throw: DicerThemeBrowser.#onThrow,
         saveProfile: DicerThemeBrowser.#onSaveProfile,
+        useFor: DicerThemeBrowser.#onUseFor,
+        clearTarget: DicerThemeBrowser.#onClearTarget,
+        exportThemes: DicerThemeBrowser.#onExport,
+        exportOne: DicerThemeBrowser.#onExportOne,
+        importThemes: DicerThemeBrowser.#onImport,
       },
     };
 
@@ -142,6 +156,20 @@ export function themeBrowserClass() {
     #filter = 'all';
     #urls = new Map();
     #stop = null;
+    #target = DEFAULT_TARGET;
+
+    focusTarget(target) {
+      const parsed = parseTarget(target);
+      this.#target = parsed ? String(target) : DEFAULT_TARGET;
+      if (parsed?.kind !== 'actor') return;
+      const actor = ownedActors().find((a) => a.id === parsed.key);
+      const id = actor && actorTheme(actor);
+      if (id && themeById(id)) {
+        this.#filter = 'all';
+        this.#query = '';
+        this.#selected = id;
+      }
+    }
 
     async _prepareContext() {
       const context = browserContext({
@@ -152,10 +180,30 @@ export function themeBrowserClass() {
       });
       this.#filter = context.filter;
       this.#selected = context.detail?.id ?? null;
-      return { ...context, hidden: !game.dice3d?.renderDieImage };
+      const theme = context.detail ? themeById(context.detail.id) : null;
+      const targeting = targetContext(theme, this.#target);
+      this.#target = targeting.value;
+      const exportWorld = this.#filter === 'world';
+      return {
+        ...context,
+        targeting,
+        exportLabel: exportWorld ? 'DICER.V2.ThemeUi.ExportWorld' : 'DICER.Themes.ExportMine',
+        hidden: !game.dice3d?.renderDieImage,
+      };
     }
 
     _onRender() {
+      const place = this.element.querySelector('select[name=dicerTarget]');
+      place?.addEventListener('change', () => {
+        this.#target = place.value;
+        this.render();
+      });
+      const file = this.element.querySelector('input.dicer-theme-file');
+      file?.addEventListener('change', async () => {
+        const chosen = file.files?.[0];
+        file.value = '';
+        if (chosen) await this.#importFile(chosen);
+      });
       const search = this.element.querySelector('input[name=dicerThemeSearch]');
       search?.addEventListener('input', () => {
         this.#query = search.value;
@@ -243,6 +291,77 @@ export function themeBrowserClass() {
       ui.notifications.info(game.i18n.format('DICER.V2.Themes.ProfileSaved', { name }));
     }
 
+    static async #onUseFor(_event, target) {
+      const theme = await loadTheme(target.dataset.theme);
+      if (!theme) return;
+      const ok = await assignTarget(this.#target, theme, { useDefault: pick });
+      if (!ok) return void ui.notifications.warn(game.i18n.localize('DICER.Themes.NotAllowed'));
+      ui.notifications.info(
+        game.i18n.format('DICER.V2.ThemeUi.UsedFor', {
+          name: theme.name,
+          target: targetContext(null, this.#target).label,
+        }),
+      );
+      this.render();
+    }
+
+    static async #onClearTarget() {
+      const ok = await clearTarget(this.#target);
+      if (!ok) return void ui.notifications.warn(game.i18n.localize('DICER.Themes.NotAllowed'));
+      ui.notifications.info(game.i18n.localize('DICER.Themes.Cleared'));
+      this.render();
+    }
+
+    static async #onExport() {
+      const world = this.#filter === 'world';
+      const themes = world ? worldThemes() : userThemes(game.user);
+      if (!themes.length)
+        return void ui.notifications.warn(
+          game.i18n.localize(
+            world ? 'DICER.V2.ThemeUi.NoWorldThemes' : 'DICER.Themes.NothingToExport',
+          ),
+        );
+      const { exportToFile } = await import('./files.js');
+      exportToFile(themes, world ? 'world' : 'user');
+    }
+
+    static async #onExportOne(_event, target) {
+      const theme = await loadTheme(target.dataset.theme);
+      if (!theme) return;
+      const { exportToFile } = await import('./files.js');
+      exportToFile([theme], theme.source);
+    }
+
+    static #onImport() {
+      this.element.querySelector('input.dicer-theme-file')?.click();
+    }
+
+    async #importFile(file) {
+      try {
+        const { importText } = await import('./files.js');
+        const text = await foundry.utils.readTextFromFile(file);
+        const { themes, warnings, profiles, refused } = await importText(text);
+        if (refused)
+          return void ui.notifications.warn(game.i18n.localize('DICER.Themes.StoredUnusable'));
+        const summary = `${game.i18n.localize('DICER.Themes.Imported')} ${themes.length}`;
+        const saved = profiles.length
+          ? ` ${game.i18n.format('DICER.V2.ThemeUi.ImportedProfiles', { names: profiles.join(', ') })}`
+          : '';
+        if (warnings.length) ui.notifications.warn(`${summary}.${saved} ${warnings.join(' ')}`);
+        else ui.notifications.info(`${summary}.${saved}`);
+        if (themes.length) {
+          this.#filter = 'user';
+          this.#query = '';
+          this.#selected = themes[0].id;
+        }
+      } catch (err) {
+        ui.notifications.error(
+          `${game.i18n.localize('DICER.Themes.ImportFailed')} ${err?.message ?? err}`,
+        );
+      }
+      this.render();
+    }
+
     static async #onRemove(_event, target) {
       const id = target.dataset.theme;
       const ok = await foundry.applications.api.DialogV2.confirm({
@@ -296,9 +415,10 @@ function openDsnSettings() {
 
 const openWindow = () => foundry.applications.instances.get(APP_ID);
 
-export function openThemeBrowser() {
+export function openThemeBrowser({ target } = {}) {
   const App = themeBrowserClass();
   const open = openWindow() ?? new App();
+  if (target) open.focusTarget(target);
   open.render({ force: true });
   return open;
 }

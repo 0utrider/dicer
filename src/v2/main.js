@@ -41,6 +41,8 @@ import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
 import { registerDuality } from './themes/duality.js';
 import { registerFaceSystems } from './themes/faces.js';
 import { registerIconSystems } from './themes/icons.js';
+import { registerGhosts, registerGhostSetting } from './themes/ghosts.js';
+import { registerSheetButton, registerSheetButtonSetting } from './themes/sheet.js';
 import { themeById } from './themes/library.js';
 import { carryThemes, saveOwnThemes, saveWorldThemes } from './themes/migrate.js';
 
@@ -150,6 +152,8 @@ registerModeSwitch();
 registerTrayTuck();
 registerRolls();
 registerChoices();
+registerGhosts();
+registerSheetButton((actor) => openThemeBrowser({ target: `actor:${actor.id}` }));
 const reactions = registerReactions(Hooks, createReactions());
 
 Hooks.once('init', () => {
@@ -166,6 +170,8 @@ Hooks.once('init', () => {
   registerJb2a();
   registerRollSettings();
   registerSettingsMigration();
+  registerGhostSetting();
+  registerSheetButtonSetting();
   const module = game.modules.get(MODULE);
   if (module)
     module.api = {
