@@ -9,6 +9,7 @@ const POOL_CAPACITY = 2048;
 const SIZE_LINE = 'aSize * mix(';
 
 const stages = new WeakMap();
+const live = new Set();
 const warned = new Set();
 
 function warnOnce(key, message, err) {
@@ -59,6 +60,7 @@ function createStage(box) {
   let pool = null;
   let poolFailed = false;
   let lastTick = -1;
+  let alive = false;
 
   const getPool = () => {
     if (pool || poolFailed) return pool;
@@ -102,9 +104,14 @@ function createStage(box) {
       return out.copy(world).divideScalar(scale.value);
     },
     tick(now) {
-      if (now === lastTick) return;
+      if (now === lastTick) return alive;
       lastTick = now;
-      pool?.update(now);
+      alive = pool?.update(now) ?? false;
+      return alive;
+    },
+    clear() {
+      alive = false;
+      pool?.clear();
     },
   };
   return stage;
@@ -112,6 +119,23 @@ function createStage(box) {
 
 export function stageOf(box) {
   let stage = stages.get(box);
-  if (!stage) stages.set(box, (stage = createStage(box)));
+  if (!stage) {
+    stages.set(box, (stage = createStage(box)));
+    live.add(stage);
+  }
   return stage.attach();
+}
+
+export const SWEEP_HOOKS = Object.freeze([
+  'diceSoNiceRollStart',
+  'diceSoNiceRollComplete',
+  'diceSoNicePendingThrowOpened',
+]);
+
+export function sweepStages(now = performance.now()) {
+  for (const stage of live) stage.tick(now);
+}
+
+export function registerStageSweep(hooks = globalThis.Hooks) {
+  for (const hook of SWEEP_HOOKS) hooks?.on(hook, () => sweepStages());
 }

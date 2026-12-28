@@ -26,7 +26,7 @@ const ICONS = {
   imp: 'fa-fire',
   robot: 'fa-robot',
   jester: 'fa-masks-theater',
-  raven: 'fa-raven',
+  raven: 'fa-feather-pointed',
   spider: 'fa-spider',
   skull: 'fa-skull',
   drone: 'fa-drone',

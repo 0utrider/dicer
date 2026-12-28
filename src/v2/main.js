@@ -22,6 +22,7 @@ import {
   registerLanding,
   themeReplaces,
 } from './effects/reactions.js';
+import { registerStageSweep } from './effects/stage.js';
 import { needsKeptLine, registerRulesMigration } from './effects/rules-migration.js';
 import { registerEffectSettings } from './effects/settings.js';
 import { defaultToStudio, registerLighting } from './lighting.js';
@@ -89,6 +90,7 @@ export function onDiceSoNiceReady(dice3d) {
     registerEffects(dice3d, DiceSFX, { replaced: themeReplaces(finder) });
     registerKeptRules(dice3d, DiceSFX, { voices, withLine: needsKeptLine() });
     registerLanding(dice3d, DiceSFX, { voices });
+    registerStageSweep();
   } catch (err) {
     console.error('dicer: cannot register the effects', err);
   }

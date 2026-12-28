@@ -1705,7 +1705,10 @@
         "Settings": {
           "QuietHint": "Lower Dicer's effect and pet sounds while this browser tab or window is not focused. Dice So Nice's dice sounds keep their volume."
         },
-        "Landing": "Damage landing"
+        "Landing": "Damage landing",
+        "Pack": "Dicer effects",
+        "DamagePack": "Dicer damage landings",
+        "DualityPack": "Dicer Hope and Fear"
       },
       "Quality": {
         "Hint": "Auto starts at High and steps down when rolls stay slow, remembering it for next time. Lower tiers draw the insides of resin dice with fewer steps and fewer particles. Dice So Nice's own display quality stays in its Display settings."

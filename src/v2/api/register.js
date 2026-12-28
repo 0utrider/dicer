@@ -7,6 +7,7 @@ import {
   landingLines,
 } from '../themes/damage.js';
 import { forgetLooks } from '../themes/dsn-look.js';
+import { offerLines } from '../effects/packs.js';
 import { loadThemeFonts } from '../themes/fonts.js';
 import { registerFaceSystems } from '../themes/faces.js';
 import { registerIconSystems } from '../themes/icons.js';
@@ -45,7 +46,12 @@ export function registerThemeApi(
   acceptThemeIds(dice3d, damage);
   if (builtin) {
     damage.refresh();
-    dice3d.addSFXDefaults?.(landingLines());
+    offerLines(dice3d, {
+      id: 'damage',
+      name: 'DICER.V2.Effects.DamagePack',
+      art: 'burst-fire',
+      lines: landingLines(),
+    });
   }
   let timer = null;
   let redraw = false;

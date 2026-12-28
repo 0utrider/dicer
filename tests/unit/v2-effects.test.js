@@ -21,7 +21,15 @@ import {
   trailClass,
   v1Die,
 } from '../../src/v2/effects/classes.js';
-import { scalePoolSizes, stageOf, stageScale, V1_D6_EDGE } from '../../src/v2/effects/stage.js';
+import {
+  scalePoolSizes,
+  stageOf,
+  stageScale,
+  V1_D6_EDGE,
+  registerStageSweep,
+  SWEEP_HOOKS,
+  sweepStages,
+} from '../../src/v2/effects/stage.js';
 import { TIERS } from '../../src/render/quality.js';
 import { SCENES, meshBorrow } from '../../src/v2/effects/scenes.js';
 import { SCENE_CATALOG } from '../../src/effects/library/scene-catalog.js';
@@ -229,7 +237,7 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     expect(warn.mock.calls.map((c) => c[0])).toEqual([]);
   });
 
-  it('trails a die in its damage type`s element, until it rests', async () => {
+  it('trails a die in its damage type`s element, until it rests and its trail has faded', async () => {
     const box = board();
     const Trail = trailClass(DiceSFX, 'Trail');
     expect(Trail.id).toBe(TRAIL_ID);
@@ -253,7 +261,43 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     expect(flight.mock.calls[0][0][0].damageType).toBe('fire');
     now.mockReturnValue(320 + 700);
     trail.render();
+    const fading = stageOf(box).tick(320 + 700);
+    expect(trail.destroyed).toBe(!fading);
+    mesh.parent.position.x += 0.01;
+    box.scene.updateMatrixWorld(true);
+    now.mockReturnValue(320 + 716);
+    trail.render();
+    expect(flight).toHaveBeenCalledTimes(20);
+    now.mockReturnValue(320 + 700 + 4100);
+    trail.render();
     expect(trail.destroyed).toBe(true);
+    expect(stageOf(box).tick(320 + 700 + 4200)).toBe(false);
+  });
+
+  it('moves every stage clock on at each roll, so particles left from the last roll fade instead of freezing', () => {
+    const box = board();
+    const tick = vi.spyOn(stageOf(box), 'tick');
+    sweepStages(5000);
+    expect(tick).toHaveBeenCalledWith(5000);
+    const hooks = { on: vi.fn() };
+    registerStageSweep(hooks);
+    expect(hooks.on.mock.calls.map(([name]) => name)).toEqual([...SWEEP_HOOKS]);
+    tick.mockRestore();
+  });
+
+  it('clears what is left of its trail when Dice So Nice ends it early', async () => {
+    const box = board();
+    const Trail = trailClass(DiceSFX, 'Trail');
+    const trail = new Trail(box, dieMesh(box, { role: 'fire' }));
+    const now = vi.spyOn(performance, 'now');
+    now.mockReturnValue(0);
+    await trail.play();
+    const stage = stageOf(box);
+    const tick = vi.spyOn(stage, 'tick').mockReturnValue(true);
+    const clear = vi.spyOn(stage, 'clear');
+    trail.destroy();
+    expect([trail.destroyed, clear.mock.calls.length]).toEqual([true, 1]);
+    tick.mockRestore();
   });
 
   it('sparks where a die hits the table hard, by the strength of DsN`s hit', async () => {
@@ -290,7 +334,10 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
   it('gives every effect its own picture in the Dice So Nice list, and ships it', () => {
     const dice3d = { addSFXMode: vi.fn(), addSFXDefaults: vi.fn() };
     registerEffects(dice3d, DiceSFX);
-    const classes = [...dice3d.addSFXMode.mock.calls.map(([cls]) => cls), dualityTrailClass(DiceSFX)];
+    const classes = [
+      ...dice3d.addSFXMode.mock.calls.map(([cls]) => cls),
+      dualityTrailClass(DiceSFX),
+    ];
     const pictures = classes.map((cls) => cls.picture);
     expect(pictures[0]).toBe(pictureOf(Object.keys(EFFECTS)[0]));
     expect(new Set(pictures.slice(0, -1)).size).toBe(pictures.length - 1);
@@ -308,7 +355,7 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     expect(dice3d.addSFXMode).toHaveBeenCalledTimes(ids.length);
     for (const [cls] of dice3d.addSFXMode.mock.calls) expect(cls.prototype).toBeInstanceOf(DiceSFX);
     const [lines] = dice3d.addSFXDefaults.mock.calls[0];
-    expect(lines).toEqual(defaultLines());
+    expect(lines).toEqual(defaultLines().map(({ id: _id, ...line }) => line));
     for (const line of lines) {
       expect(ids).toContain(line.specialEffect);
       expect(line.options?.isGlobal).toBeUndefined();
@@ -338,6 +385,18 @@ describe('v2 effects as DsN effect classes (DsN 5.6)', () => {
     expect(classes.get(SPARKS_ID).moments).toEqual(['collide']);
     for (const l of lines.filter((x) => x.specialEffect.startsWith('Dicer.burst-')))
       expect(ELEMENTS).toContain(l.specialEffect.slice('Dicer.burst-'.length));
+  });
+
+  it('offers its lines as an effects pack every player gets, when Dice So Nice has packs', () => {
+    const dice3d = { addSFXMode: vi.fn(), addSFXDefaults: vi.fn(), addSFXPack: vi.fn() };
+    registerEffects(dice3d, DiceSFX);
+    expect(dice3d.addSFXDefaults).not.toHaveBeenCalled();
+    const [pack] = dice3d.addSFXPack.mock.calls[0];
+    expect(pack).toMatchObject({ id: 'dicer.effects', package: 'dicer', enabledByDefault: true });
+    expect(pack.lines).toEqual(defaultLines());
+    const ids = pack.lines.map((l) => l.id);
+    expect(new Set(ids).size).toBe(ids.length);
+    expect(ids).toContain('trail-psychic');
   });
 
   it('shakes DsN`s 3D layer, adds to its transform and leaves it as it was', () => {
@@ -405,6 +464,8 @@ describe('v2 crit scenes', () => {
     expect(groups.get(sfxId('scene-meteor'))).toBe(SCENE_GROUP);
     expect(groups.get(sfxId('burst-fire'))).toBe('Dicer');
     expect(groups.get(TRAIL_ID)).toBe('Dicer');
-    expect([...groups.values()].filter((g) => g === SCENE_GROUP)).toHaveLength(Object.keys(SCENES).length);
+    expect([...groups.values()].filter((g) => g === SCENE_GROUP)).toHaveLength(
+      Object.keys(SCENES).length,
+    );
   });
 });

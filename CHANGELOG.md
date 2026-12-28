@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Dicer's effects now come as Dice So Nice effect packs**: "Dicer effects" (celebration, fumble, impact sparks, elemental trails and bursts), "Dicer damage landings" and, in Daggerheart, "Dicer Hope and Fear". They are on for every player, including players who saved their own special effects in Dice So Nice: until now those players got none of Dicer's effects, only the pets. Each pack, or any line in it, can be turned off in Dice So Nice's Special Effects tab.
+- **Fixed: a trail's last puffs came back frozen on the next roll**, such as cold mist hanging over the table while a plain die rolled. Trails now fade out fully, and anything left over is cleared when the next roll starts.
+- **Fixed: the Raven pet had no icon** in the pet window.
+
 ## 2.0.5
 
 - **Fixed: a damage type dressed by an add-on theme also played Dicer's own landing** for that type, so it landed with two sounds and often two effects (#33). The add-on's theme now lands alone; Dicer's landing comes back when the type returns to Dicer's look.

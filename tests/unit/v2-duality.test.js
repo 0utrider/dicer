@@ -67,8 +67,12 @@ describe('v2 Daggerheart duality dice', () => {
     expect(elsewhere.addSFXDefaults).not.toHaveBeenCalled();
     const dice3d = dsn();
     let later = null;
-    expect(registerDuality(dice3d, DiceSFX, { systemId: 'daggerheart', later: (fn) => (later = fn) })).toBe(true);
-    expect(dice3d.addSFXDefaults).toHaveBeenCalledWith(dualityLines());
+    expect(
+      registerDuality(dice3d, DiceSFX, { systemId: 'daggerheart', later: (fn) => (later = fn) }),
+    ).toBe(true);
+    expect(dice3d.addSFXDefaults).toHaveBeenCalledWith(
+      dualityLines().map(({ id: _id, ...line }) => line),
+    );
     expect(dice3d.addSFXMode.mock.calls[0][0].id).toBe(DUALITY_TRAIL_ID);
     expect(dice3d.addRole).not.toHaveBeenCalled();
     dice3d.getRole = (id) => system(id);
@@ -85,7 +89,11 @@ describe('v2 Daggerheart duality dice', () => {
   });
 
   it('starts a trail on a Hope die`s throw, with the Hope look`s own trail, and none on a plain die', async () => {
-    const box = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), dicefactory: { baseScale: 0.04 } };
+    const box = {
+      scene: new THREE.Scene(),
+      camera: new THREE.PerspectiveCamera(),
+      dicefactory: { baseScale: 0.04 },
+    };
     const mesh = (role) => {
       const m = new THREE.Mesh(
         new THREE.BufferGeometry().setAttribute(

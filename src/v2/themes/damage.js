@@ -42,10 +42,14 @@ export function builtinDamageTheme(id) {
 export const LANDING_ID = 'DicerDamageLanding';
 
 const plainBuiltin = (id) =>
-  typeof id === 'string' && Object.hasOwn(DICER_DAMAGE, id) ? builtinDamageTheme(`${BUILTIN_PREFIX}${id}`) : null;
+  typeof id === 'string' && Object.hasOwn(DICER_DAMAGE, id)
+    ? builtinDamageTheme(`${BUILTIN_PREFIX}${id}`)
+    : null;
 
 export const resolveDamageTheme = (id, find = themeById) =>
-  typeof id === 'string' && id ? (builtinDamageTheme(id) ?? plainBuiltin(id) ?? find(id) ?? null) : null;
+  typeof id === 'string' && id
+    ? (builtinDamageTheme(id) ?? plainBuiltin(id) ?? find(id) ?? null)
+    : null;
 
 const builtinKey = (theme) =>
   typeof theme?.id === 'string' && theme.id.startsWith(BUILTIN_PREFIX)
@@ -68,6 +72,7 @@ export function landingLines(map = DEFAULT_DAMAGE_MAP) {
   return Object.entries(map)
     .filter(([, id]) => DICER_DAMAGE[id]?.landing)
     .map(([type]) => ({
+      id: `landing-${type}`,
       diceType: '*',
       roles: [...(ROLE_IDS[type] ?? [type])],
       onResult: ['*'],

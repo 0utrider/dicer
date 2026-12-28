@@ -79,14 +79,24 @@ describe('Dicer`s built-in damage looks', () => {
     const lines = landingLines();
     const fire = lines.filter((l) => l.roles.includes('fire'));
     expect(fire).toEqual([
-      { diceType: '*', roles: ['fire'], onResult: ['*'], specialEffect: LANDING_ID, options: { type: 'fire' } },
+      {
+        id: 'landing-fire',
+        diceType: '*',
+        roles: ['fire'],
+        onResult: ['*'],
+        specialEffect: LANDING_ID,
+        options: { type: 'fire' },
+      },
     ]);
     expect(lines.find((l) => l.roles.includes('ice')).roles).toEqual(['cold', 'ice']);
   });
 
   it('lands with the effect and sound of the look a type wears, physical types with their own sound', () => {
     DAMAGE_THEMES.clear();
-    expect(landingOf('fire')).toEqual({ effect: expect.objectContaining({ id: 'embers' }), sound: 'blaze' });
+    expect(landingOf('fire')).toEqual({
+      effect: expect.objectContaining({ id: 'embers' }),
+      sound: 'blaze',
+    });
     expect(landingOf('slashing').sound).toBe('hack');
     expect(landingOf('acid').effect.color).toBe('#7dff2a');
   });

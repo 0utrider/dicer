@@ -3,6 +3,7 @@ import { normalizeAppearance } from '../../look/appearance.js';
 import { effectName, sfxId, trailClass } from '../effects/classes.js';
 import { fxSoundUrl } from '../sounds/voices.js';
 import { dsnLook, solidLook } from './dsn-look.js';
+import { offerLines } from '../effects/packs.js';
 
 export const DUALITY_TRIGGER = 'daggerheart-duality-trigger';
 export const DUALITY_TRAIL_ID = 'DicerDualityTrail';
@@ -21,6 +22,7 @@ export const dualityLook = (raw) => solidLook(dsnLook(normalizeAppearance(raw)))
 
 export function dualityLines() {
   const line = (result, id, color) => ({
+    id: `${result}-${id}`,
     diceType: DUALITY_TRIGGER,
     onResult: [result],
     specialEffect: sfxId(id),
@@ -28,6 +30,7 @@ export function dualityLines() {
   });
   return [
     ...Object.keys(DUALITY_LOOKS).map((role) => ({
+      id: `trail-${role}`,
       diceType: '*',
       roles: [role],
       onResult: ['*'],
@@ -37,6 +40,7 @@ export function dualityLines() {
     line('fear', 'smoke', '#8b3cff'),
     line('critical', 'celebrate', '#ffe27a'),
     {
+      id: 'critical-fanfare',
       diceType: DUALITY_TRIGGER,
       onResult: ['critical'],
       specialEffect: 'PlaySoundCustom',
@@ -63,7 +67,12 @@ export function registerDuality(
 ) {
   if (systemId !== SYSTEM) return false;
   dice3d.addSFXMode(dualityTrailClass(DiceSFX));
-  dice3d.addSFXDefaults(dualityLines());
+  offerLines(dice3d, {
+    id: 'duality',
+    name: 'DICER.V2.Effects.DualityPack',
+    art: 'celebrate',
+    lines: dualityLines(),
+  });
   later(() => {
     try {
       dressDuality(dice3d);

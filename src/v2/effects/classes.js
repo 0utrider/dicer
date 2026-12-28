@@ -7,6 +7,7 @@ import { localScaleOf } from '../materials/bodies.js';
 import { GROUP, MODULE_ID } from '../sounds/register.js';
 import { tierConfig } from '../quality/state.js';
 import { messageIdOf, messageOf, rollerOf } from './context.js';
+import { offerLines } from './packs.js';
 import { jb2a } from './jb2a.js';
 import { isScene, SCENES } from './scenes.js';
 import { effectOn, effectSetting } from './settings.js';
@@ -24,6 +25,7 @@ const ROLE_DAMAGE = Object.freeze({ ice: 'cold' });
 const TRAIL_REST_MS = 600;
 const PLAIN_TRAIL = 'force';
 const TRAIL_MAX_MS = 12000;
+const FADE_MAX_MS = 4000;
 const SPARKS_MS = 450;
 const SHAKE_PX = 6;
 
@@ -196,6 +198,16 @@ export function effectClass(DiceSFX, mod, name, { replaced = () => false } = {})
 const ownTrails = new WeakSet();
 
 /** The trail of a die: its damage type's, or with `lookOf` only the one its look names itself. */
+function settleStage(sfx) {
+  if (!sfx.destroyed && sfx.stage?.tick(performance.now())) sfx.stage.clear();
+  sfx.destroyed = true;
+}
+
+function fadeOut(sfx, alive, now) {
+  if (!alive) sfx.destroyed = true;
+  else if (now - sfx.endedAt > FADE_MAX_MS) settleStage(sfx);
+}
+
 export function trailClass(DiceSFX, name, { id = TRAIL_ID, lookOf = null } = {}) {
   return class extends DiceSFX {
     static id = id;
@@ -213,11 +225,7 @@ export function trailClass(DiceSFX, name, { id = TRAIL_ID, lookOf = null } = {})
         this.die.appearance = look;
       }
       if (!lookOf && !this.die.damageType) this.die.damageType = PLAIN_TRAIL;
-      if (
-        (lookOf && !look?.trail) ||
-        reducedMotion() ||
-        !effectOn('elementalTrails')
-      ) {
+      if ((lookOf && !look?.trail) || reducedMotion() || !effectOn('elementalTrails')) {
         this.destroyed = true;
         return false;
       }
@@ -233,17 +241,22 @@ export function trailClass(DiceSFX, name, { id = TRAIL_ID, lookOf = null } = {})
       this.die.sync();
       // the look's own trail takes the place of the damage type's
       if (!lookOf && ownTrails.has(this.dicemesh)) this.destroyed = true;
-      else if (this.die.outer.position.distanceToSquared(this.last) > 1e-6) {
+      else if (
+        this.endedAt === undefined &&
+        this.die.outer.position.distanceToSquared(this.last) > 1e-6
+      ) {
         this.movedAt = now;
         this.last.copy(this.die.outer.position);
         this.stage.trailFx.flight(this.dice, now);
       }
-      this.stage.tick(now);
-      if (now - this.movedAt > TRAIL_REST_MS || now - this.t0 > TRAIL_MAX_MS) this.destroyed = true;
+      const alive = this.stage.tick(now);
+      this.endedAt ??=
+        now - this.movedAt > TRAIL_REST_MS || now - this.t0 > TRAIL_MAX_MS ? now : undefined;
+      if (this.endedAt !== undefined) fadeOut(this, alive, now);
     }
 
     destroy() {
-      this.destroyed = true;
+      settleStage(this);
     }
   };
 }
@@ -279,12 +292,15 @@ export function sparksClass(DiceSFX, name) {
 
     render() {
       const now = performance.now();
-      this.stage.tick(now);
-      if (now - this.t0 > SPARKS_MS) this.destroyed = true;
+      const alive = this.stage.tick(now);
+      if (now - this.t0 > SPARKS_MS) {
+        this.endedAt ??= now;
+        fadeOut(this, alive, now);
+      }
     }
 
     destroy() {
-      this.destroyed = true;
+      settleStage(this);
     }
   };
 }
@@ -301,9 +317,9 @@ export function effectName(id, localize = (k) => globalThis.game?.i18n?.localize
 
 export function defaultLines() {
   const lines = [
-    { diceType: 'd20', onResult: ['20'], specialEffect: sfxId('celebrate') },
-    { diceType: 'd20', onResult: ['1'], specialEffect: sfxId('fumble') },
-    { diceType: '*', onResult: ['*'], specialEffect: SPARKS_ID },
+    { id: 'celebrate', diceType: 'd20', onResult: ['20'], specialEffect: sfxId('celebrate') },
+    { id: 'fumble', diceType: 'd20', onResult: ['1'], specialEffect: sfxId('fumble') },
+    { id: 'sparks', diceType: '*', onResult: ['*'], specialEffect: SPARKS_ID },
   ];
   const roles = {
     fire: 'fire',
@@ -328,8 +344,15 @@ export function defaultLines() {
   };
   for (const [role, element] of Object.entries(roles)) {
     if (!ELEMENTS.includes(element)) continue;
-    lines.push({ diceType: '*', roles: [role], onResult: ['*'], specialEffect: TRAIL_ID });
     lines.push({
+      id: `trail-${role}`,
+      diceType: '*',
+      roles: [role],
+      onResult: ['*'],
+      specialEffect: TRAIL_ID,
+    });
+    lines.push({
+      id: `burst-${role}`,
       diceType: 'd20',
       roles: [role],
       onResult: ['20'],
@@ -349,6 +372,11 @@ export function registerEffects(dice3d, DiceSFX, { replaced } = {}) {
     add(effectClass(DiceSFX, mod, effectName(mod.id), { replaced }));
   add(trailClass(DiceSFX, effectName('trail')));
   add(sparksClass(DiceSFX, effectName('impact-sparks')));
-  dice3d.addSFXDefaults(defaultLines());
+  offerLines(dice3d, {
+    id: 'effects',
+    name: 'DICER.V2.Effects.Pack',
+    art: 'celebrate',
+    lines: defaultLines(),
+  });
   return ids;
 }
