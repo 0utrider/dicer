@@ -2,7 +2,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   FOLLOW_MS,
-  HAND_WINDOW,
   handAllowed,
   handRequest,
   hookFirst,
@@ -57,29 +56,31 @@ describe('v2 hand-roll request on the chat message', () => {
     expect(handRequest(message(), { user: me, get })).toBe(false);
   });
 
-  it('forces a hand throw while the GM requires it, except a kind the world default sets to Off', () => {
-    const world = { hand: { initiative: 'off' } };
-    const get = settings({ handRollsRequired: true, rollFiltersDefault: world });
-    expect(handRequest(message(), { user: me, get })).toBe(true);
-    expect(handRequest(message({ flags: initiative }), { user: me, get })).toBe(false);
+  it('throws by hand exactly when the Dicer button is on hand', () => {
+    const get = settings();
+    expect(handRequest(message(), { user: me, get, mode: 'hand' })).toBe(true);
+    expect(handRequest(message(), { user: me, get, mode: 'auto' })).toBe(false);
+    expect(handRequest(message(), { user: me, get, mode: 'manual' })).toBe(false);
+    expect(handRequest(message(), { user: me, get })).toBe(false);
   });
 
-  it('reads the roll filters`s hand column, the most cautious kind first, else All rolls', () => {
-    const mine = { hand: { initiative: 'off', big: 'always' }, bigDice: 3 };
-    const get = settings({ rollFilters: mine, handRolls: 'always' });
-    expect(handRequest(message(), { user: me, get })).toBe(true);
-    expect(handRequest(message({ n: 5 }), { user: me, get })).toBe(true);
-    expect(handRequest(message({ n: 5, flags: initiative }), { user: me, get })).toBe(false);
-    const combat = settings({ rollFiltersDefault: { hand: { combat: 'always' } } });
-    expect(handRequest(message(), { user: me, get: combat, combat: { started: true } })).toBe(true);
-    expect(handRequest(message(), { user: me, get: combat, combat: null })).toBeUndefined();
-  });
-
-  it('leaves Dice So Nice to decide when nothing was chosen, or Dicer 1`s Ask each time', () => {
-    expect(handRequest(message(), { user: me, get: settings() })).toBeUndefined();
+  it('ignores the old per-kind hand rules, so the button wins in a fight too', () => {
+    const rules = settings({
+      rollFilters: { hand: { all: 'always', combat: 'always' } },
+      rollFiltersDefault: { hand: { combat: 'always', initiative: 'always' } },
+      handRolls: '',
+    });
+    expect(handRequest(message(), { user: me, get: rules, mode: 'auto' })).toBe(false);
     expect(
-      handRequest(message(), { user: me, get: settings({ handRolls: 'ask' }) }),
-    ).toBeUndefined();
+      handRequest(message({ flags: initiative }), { user: me, get: rules, mode: 'auto' }),
+    ).toBe(false);
+  });
+
+  it('forces a hand throw on players while the GM requires it, not on the GM', () => {
+    const get = settings({ handRollsRequired: true });
+    expect(handRequest(message(), { user: me, get, mode: 'auto' })).toBe(true);
+    const gm = { id: 'me', isGM: true };
+    expect(handRequest(message(), { user: gm, get, mode: 'auto' })).toBe(false);
   });
 
   it('keeps a request another module made, and leaves other people`s messages alone', () => {
@@ -149,12 +150,17 @@ describe('v2 hand-roll hooks', () => {
     expect(later.flags['dice-so-nice'].interactive).toBe(true);
   });
 
-  it('touches nothing when Dice So Nice decides', () => {
+  it('tells Dice So Nice what the Dicer button says', () => {
     const h = hooks();
-    registerHandRolls(h, { game: () => ({ user: me }), get: settings() });
-    const plain = message();
-    h.handlers.preCreateChatMessage(plain);
-    expect(plain.updateSource).not.toHaveBeenCalled();
+    let mode = 'auto';
+    registerHandRolls(h, { game: () => ({ user: me }), get: settings(), mode: () => mode });
+    const auto = message();
+    h.handlers.preCreateChatMessage(auto);
+    expect(auto.flags['dice-so-nice'].interactive).toBe(false);
+    mode = 'hand';
+    const hand = message();
+    h.handlers.preCreateChatMessage(hand);
+    expect(hand.flags['dice-so-nice'].interactive).toBe(true);
   });
 
   it('registers Dicer 1`s hand settings under their old keys', () => {
@@ -174,19 +180,11 @@ describe('v2 hand-roll hooks', () => {
 });
 
 describe('v2 roll filters hand column', () => {
-  it('offers Off and Always, and Dice So Nice`s choice when the world sets nothing', () => {
+  it('has no hand column: the Dicer button decides how dice are thrown', () => {
     vi.stubGlobal('game', { i18n: { localize: (k) => k, format: (k, d) => `${k}:${d.mode}` } });
-    const form = buildForm({}, {}, true, '', { hand: HAND_WINDOW });
-    const mineAll = form.querySelector('select[name="mine.hand.all"]');
-    const worldAll = form.querySelector('select[name="world.hand.all"]');
-    expect([...mineAll.options].map((o) => o.value)).toEqual(['', 'off', 'always']);
-    expect(mineAll.options[0].textContent).toBe(
-      'DICER.RollFilters.Default:DICER.V2.Rolling.HandDsn',
-    );
-    expect([...worldAll.options].map((o) => o.value)).toEqual(['', 'off', 'always']);
-    expect(worldAll.value).toBe('');
-    expect(form.textContent).toContain('DICER.V2.Rolling.HandIntro');
-    expect(form.querySelector('select[name="mine.hand.damage"]')).not.toBeNull();
+    const form = buildForm({}, {}, true, '', { hand: false });
+    expect(form.querySelector('select[name="mine.hand.all"]')).toBeNull();
+    expect(form.querySelector('select[name="world.hand.combat"]')).toBeNull();
   });
 
   it('keeps Dicer 1`s form as it was', () => {

@@ -37,6 +37,7 @@ function world({
   allowed = 'all',
   likeV1 = true,
   handRolls = '',
+  required = false,
   confirm = async () => true,
 } = {}) {
   const values = new Map([
@@ -45,6 +46,7 @@ function world({
     ['dicer.handRollsAllowed', allowed],
     ['dicer.handDiceLikeV1', likeV1],
     ['dicer.handRolls', handRolls],
+    ['dicer.handRollsRequired', required],
     ['dice-so-nice.interactiveThrows', '1'],
     ['dice-so-nice.allowInteractivity', true],
     ['dice-so-nice.persistentDice', true],
@@ -83,6 +85,17 @@ describe('v2 dice mode switch: typed-in dice', () => {
   it('puts back what the dice had before', () => {
     const { out, stash } = manualConfig({ d4: 'pixels', d20: 'dice-so-nice' }, CONFIG);
     expect(rolledConfig(out, stash, CONFIG)).toEqual({ d4: 'pixels', d20: 'dice-so-nice' });
+  });
+});
+
+describe('v2 dice mode switch: hand rolls the GM requires', () => {
+  it('shows a player only By hand, and leaves the GM free', () => {
+    const player = world({ required: true, handRolls: 'off' });
+    expect(currentMode(player)).toBe('hand');
+    expect(modesHere(player)).toEqual(['hand']);
+    const gm = world({ required: true, gm: true });
+    expect(currentMode(gm)).toBe('auto');
+    expect(modesHere(gm)).toEqual(['auto', 'manual', 'hand']);
   });
 });
 
@@ -210,8 +223,8 @@ describe('v2 dice mode switch: modes', () => {
   });
 });
 
-describe('v2 dice mode switch: Dicer\'s own hand setting', () => {
-  it('does not show the hand while Dicer\'s own setting rolls for the player', () => {
+describe("v2 dice mode switch: Dicer's own hand setting", () => {
+  it("does not show the hand while Dicer's own setting rolls for the player", () => {
     const e = world({ own: { interactiveThrowsUser: 'on' }, handRolls: 'off' });
     expect(currentMode(e)).toBe('auto');
     expect(currentMode(world({ own: { interactiveThrowsUser: 'on' } }))).toBe('hand');
@@ -231,7 +244,7 @@ describe('v2 dice mode switch: Dicer\'s own hand setting', () => {
     expect(currentMode(e)).toBe('auto');
   });
 
-  it('leaves Dicer\'s setting alone when it agrees', async () => {
+  it("leaves Dicer's setting alone when it agrees", async () => {
     const e = world({ handRolls: 'off' });
     await setMode('auto', e);
     expect(e.values.get('dicer.handRolls')).toBe('off');

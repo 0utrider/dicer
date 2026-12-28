@@ -85,6 +85,14 @@ export function handAvailable({ game } = env()) {
   return handBlockers({ game }).length === 0;
 }
 
+export function handRequired({ game } = env()) {
+  return (
+    game?.user?.isGM !== true &&
+    read(game, MODULE, 'handRollsRequired', false) === true &&
+    handAllowed(game?.user, read(game, MODULE, 'handRollsAllowed', 'all'))
+  );
+}
+
 export function handOffered({ game } = env()) {
   if (!game?.modules?.get(DSN)?.active) return false;
   return handAllowed(game.user, read(game, MODULE, 'handRollsAllowed', 'all'));
@@ -92,6 +100,7 @@ export function handOffered({ game } = env()) {
 
 export function handOn({ game } = env()) {
   if (!handAvailable({ game })) return false;
+  if (handRequired({ game })) return true;
   const mine = read(game, MODULE, 'handRolls', '');
   if (mine === 'off') return false;
   if (mine === 'always') return true;
@@ -103,11 +112,13 @@ export function handOn({ game } = env()) {
 export const canType = (user) => user?.hasPermission?.('MANUAL_ROLLS') !== false;
 
 export function currentMode({ game, CONFIG } = env()) {
+  if (handRequired({ game }) && handAvailable({ game })) return 'hand';
   if (manualOn(read(game, 'core', DICE_SETTING, {}), CONFIG)) return 'manual';
   return handOn({ game }) ? 'hand' : 'auto';
 }
 
 export function modesHere({ game } = env()) {
+  if (handRequired({ game }) && handAvailable({ game })) return ['hand'];
   return MODES.filter((m) => m !== 'hand' || handOffered({ game }));
 }
 

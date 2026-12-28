@@ -1737,7 +1737,7 @@
         "HandDsn": "As in Dice So Nice",
         "HandIntro": "Roll by hand: Dice So Nice's interactive throws, where you grab your own dice and throw them onto the table. \"All rolls\" sets it for every roll you make: Off, Always, or as your Dice So Nice settings say. A kind of roll can have its own choice, which wins over \"All rolls\" (initiative Off while everything else is thrown, say). A roll of several kinds is Off when any of them is Off. Private and blind rolls always roll for you. While the GM requires rolling by hand, every roll is thrown, except the kinds the world default sets to Off. The GM must allow interactive throws in Dice So Nice's settings.",
         "AllowedHint": "Players who may throw their own dice (Dice So Nice's interactive throws). Everyone else's dice roll for them, whatever their Dice So Nice settings say.",
-        "RequiredHint": "Players allowed to roll by hand always do, whatever they chose under Roll filters or in Dice So Nice. A kind of roll the world default there sets to Off is exempt. Needs interactive throws allowed in Dice So Nice's settings.",
+        "RequiredHint": "Players allowed to roll by hand always do, whatever their Dicer button says. The GM keeps the choice. Needs interactive throws allowed in Dice So Nice's settings.",
         "FollowUpsHint": "A roll that starts within 3 seconds of your hand throw landing (a flat check, an automatic damage roll) rolls for you, with no second throw. Also applies when the GM requires hand rolls.",
         "DiceFormHint": "In Foundry's window for typing in dice results, each die is drawn as a big faceted die in your Dice So Nice colours, with its number on the front face, so new players see which die to roll.",
         "LikeV1": {
