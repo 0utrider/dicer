@@ -86,7 +86,7 @@ export function dressRoll(message, context, { playerColours = false, hasRole = (
       if (role) die.options.dsnRole = role;
     }
     const look = die.options.appearance;
-    const sizeOnly = !!look && Object.keys(look).every((k) => k === 'fontScale' || k === 'font');
+    const sizeOnly = !!look && Object.keys(look).every((k) => k === 'fontScale' || k === 'font' || k === 'fontOffset');
     if (colour && !ownLook(die.options) && (!look || sizeOnly))
       die.options.appearance = { ...look, background: colour, edge: colour };
   }

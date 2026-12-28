@@ -217,8 +217,10 @@ export function sizeOnlyLook(look, type) {
   const pct = dieFontScaleOf(look, type);
   if (!pct) return null;
   const out = { fontScale: { ...FONT_SCALE, [type]: look.fontScale[type] } };
-  if (typeof look.font === 'string' && look.font && look.font !== 'auto')
+  if (typeof look.font === 'string' && look.font && look.font !== 'auto') {
     out.font = sizeMark(look.font, pct);
+    if (look.fontOffset) out.fontOffset = look.fontOffset;
+  }
   return out;
 }
 

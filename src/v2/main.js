@@ -45,6 +45,7 @@ import { registerActorThemes } from './themes/actors.js';
 import { openThemeBrowser, refreshThemeBrowser, registerThemeBrowser } from './themes/browser.js';
 import { chosenId, createChoice, registerChoice, registerThemeSettings } from './themes/choice.js';
 import { dsnAppearance, forgetLooks, useFontOffset } from './themes/dsn-look.js';
+import { registerShifts } from './themes/shift.js';
 import { defineFonts, preloadFonts, registerFonts } from './themes/fonts.js';
 import { registerDuality } from './themes/duality.js';
 import { registerFaceSystems } from './themes/faces.js';
@@ -150,6 +151,11 @@ async function startThemes(dice3d) {
 
 Hooks.once('diceSoNiceReady', (dice3d) => {
   onDiceSoNiceReady(dice3d);
+  try {
+    registerShifts(dice3d);
+  } catch (err) {
+    console.error('dicer: cannot add the themes with shifted numbers', err);
+  }
   startThemes(dice3d);
 });
 

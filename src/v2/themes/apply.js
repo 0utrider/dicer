@@ -2,6 +2,7 @@ import { REACTIONS_SETTING, settingDefaults } from '../materials/defaults.js';
 import { INK_SETTING_DEFAULTS } from '../materials/inks.js';
 import { dsnAppearance, fontScaleOf, UNSET } from './dsn-look.js';
 import { themesFor } from './library.js';
+import { isShiftColorset, savedAppearance, shiftTheme } from './shift.js';
 
 export const DSN = 'dice-so-nice';
 
@@ -16,6 +17,9 @@ function sameSettings(defaults, a = {}, b = {}) {
   );
 }
 
+const plain = (c) => (isShiftColorset(c) ? 'custom' : c);
+const sameColorset = (a, b) => equal(plain(a), plain(b));
+
 function sameLook(theme, mine) {
   if (!theme || !mine) return false;
   for (const [key, value] of Object.entries(theme)) {
@@ -24,6 +28,7 @@ function sameLook(theme, mine) {
         return false;
     } else if (key === 'labelInkSettings') continue;
     else if (key === 'fontScale') continue;
+    else if (key === 'colorset' && sameColorset(value, mine[key])) continue;
     else if (!(key in UNSET) && !equal(value, mine[key])) return false;
   }
   const scale = (look) => JSON.stringify(look.fontScale ?? fontScaleOf(1));
@@ -71,5 +76,7 @@ export async function applyAppearance(appearance, user = game.user, socket = gam
   socket?.emit(`module.${DSN}`, { type: 'update', user: user.id });
 }
 
-export const useTheme = (theme, user, socket) =>
-  applyAppearance(dsnAppearance(theme), user, socket);
+export async function useTheme(theme, user, socket) {
+  await shiftTheme(theme);
+  return applyAppearance(savedAppearance(theme), user, socket);
+}
