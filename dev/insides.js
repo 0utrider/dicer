@@ -43,6 +43,7 @@ export const INSIDES = {
   nebula: () => from('galaxy-nebula', {}),
   smoke: () => withBody(CLEAR, { type: 'smoke', colors: ['#2a2440', '#9a8fc8'], density: 0.6 }),
   eye: () => withBody({ ...CLEAR, color: '#e6eef2', color2: '#b8c8d4' }, { type: 'eye', colors: ['#3fae5a', '#fff4ea'], density: 0.4 }),
+  'cat-eyes': () => withBody({ ...CLEAR, color: '#3a1c0a', color2: '#1a1a22' }, { type: 'cat-eyes', colors: ['#6fe04a', '#c8641c'], density: 0.35 }),
   runes: () =>
     withBody({ ...CLEAR, color: '#1a2036', color2: '#0a0d18' }, { type: 'shape', shape: 'runes', colors: ['#7fd0ff', '#c8a2ff'], density: 0.5 }),
   dragon: () => withBody(CLEAR, { type: 'shape', shape: 'dragon', colors: ['#8a1c1c', '#d9603a'], density: 0.5 }),

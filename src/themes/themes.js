@@ -193,6 +193,20 @@ const D = [
       [nat(1, 'shatter', 'thud')],
     ),
     build(
+      'nine-lives',
+      'Nine Lives',
+      N({
+        body: { type: 'resin', color: '#3a1c0a', color2: '#1a1a22', roughness: 0.03 },
+        interior: { type: 'cat-eyes', colors: ['#6fe04a', '#c8641c'], density: 0.35 },
+        numbers: { fill: 'paint', color: '#fff1dc', depth: 0.5 },
+        edges: { radius: 0.25, strip: { style: 'metal', color: '#c9701f', strength: 1 } },
+      }),
+      'glass',
+      null,
+      // the cat pet's own purr, already shipped
+      [{ ...nat(20, 'glow-pulse', null, '#6fe04a'), sound: { src: 'modules/dicer/assets/sounds/dsn/pets/cat-petPurr.ogg' } }],
+    ),
+    build(
       'verdant',
       'Verdant',
       N({

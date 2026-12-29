@@ -231,7 +231,7 @@ describe('bodies, presets and finishes in the form', () => {
 });
 
 describe('the new insides in the form', () => {
-  const NEW_TYPES = ['foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost'];
+  const NEW_TYPES = ['foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost', 'cat-eyes'];
   it('form round-trips every new inside, inclusion, bubble and sand', () => {
     for (const type of NEW_TYPES)
       for (const inclusion of ['flower', 'moss', 'butterfly']) {

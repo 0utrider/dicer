@@ -14,11 +14,11 @@ export const BODY_PRESETS = Object.freeze({
 const BODY_TYPES = ['opaque', 'resin', 'metal', 'marble', 'pearl', 'iridescent', 'gem', 'wood', 'stone', 'bone', 'jelly'];
 const FINISHES = ['polished', 'brushed', 'antique', 'patina', 'worn', 'mirror'];
 const AGED = ['patina', 'worn']; // metal finishes drawn by the look-extras chunk
-const INTERIOR_TYPES = ['none', 'liquid', 'glitter', 'swirl', 'nebula', 'shape', 'foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost'];
+const INTERIOR_TYPES = ['none', 'liquid', 'glitter', 'swirl', 'nebula', 'shape', 'foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost', 'cat-eyes'];
 const INCLUSIONS = ['flower', 'moss', 'butterfly'];
 const EXTRAS = ['none', 'foil', 'glitter', 'sand', 'bubbles']; // the suspension over the inside (look-extras chunk)
 // the new insides (drawn by the look-extras chunk) and what they draw while it is missing
-const NEW_INSIDES = { foil: { type: 'glitter' }, eye: { type: 'shape', shape: 'sphere' }, botanical: { type: 'swirl' }, smoke: { type: 'swirl' }, fire: { type: 'liquid' }, lava: { type: 'liquid' }, storm: { type: 'nebula' }, frost: { type: 'glitter' } };
+const NEW_INSIDES = { foil: { type: 'glitter' }, eye: { type: 'shape', shape: 'sphere' }, botanical: { type: 'swirl' }, smoke: { type: 'swirl' }, fire: { type: 'liquid' }, lava: { type: 'liquid' }, storm: { type: 'nebula' }, frost: { type: 'glitter' }, 'cat-eyes': { type: 'glitter' } };
 const SHAPES = ['star', 'heart', 'skull', 'sphere', 'sword', 'axe', 'shield', 'dragon', 'runes']; // those after the first four: look-extras chunk
 const FILLS = ['paint', 'gold', 'silver', 'enamel', 'outline', 'holo', 'glow'];
 const RELIEFS = ['engraved', 'raised'];

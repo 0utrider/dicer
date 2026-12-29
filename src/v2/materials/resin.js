@@ -3,6 +3,7 @@ import { soundMaterialOf } from '../../audio/sound-material.js';
 import { DEFAULT_APPEARANCE, normalizeAppearance } from '../../look/appearance.js';
 import { jellyPatch } from '../../render/extras/bodies/jelly.js';
 import { EXTRA_KINDS } from '../../render/extras/insides/extra.js';
+import { CAT } from '../../render/extras/insides/cat-eyes.js';
 import { insidePatch } from '../../render/extras/insides/index.js';
 import { insideMotion, prefersReduced } from '../../render/extras/insides/live.js';
 import { restFactor } from '../../render/extras/insides/motion.js';
@@ -68,6 +69,7 @@ export const INSIDE_TYPES = Object.freeze([
   'lava',
   'storm',
   'frost',
+  'cat-eyes',
 ]);
 export const INSIDE_SHAPES = Object.freeze([
   'star',
@@ -261,6 +263,7 @@ export function resinGlsl(a, diceType = 'd20') {
       uShapeRot: { value: new Matrix3().fromArray(coin ? SHAPE_ROT.coin : SHAPE_ROT.die) },
       ...p.uniforms,
     });
+    if (uniforms.uCatFit && diceType === 'd4') uniforms.uCatFit = { value: CAT.d4 };
     live = insideMotion.wants(a, on);
   }
   return { defines, pars, roughness: '', lighting: bodyFromTexel(lighting), uniforms, live };

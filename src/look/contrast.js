@@ -33,7 +33,7 @@ const RESIN_SEEN = 0.7;
 /** How bright jelly looks next to its colours: light shines through it and leaves a darker, richer face. */
 const JELLY_SEEN = 0.5;
 // Insides that are flecks or one object: the body shows all around them, so they lean little.
-const SPARSE = new Set(['glitter', 'foil', 'frost', 'shape', 'eye', 'botanical']);
+const SPARSE = new Set(['glitter', 'foil', 'frost', 'shape', 'eye', 'cat-eyes', 'botanical']);
 /**
  * The share of whitish light a clear coat lays over everything under it (body and number alike), per
  * body type. It lifts a dark number towards the body and is why a pearl die washes dark ink out. Metal

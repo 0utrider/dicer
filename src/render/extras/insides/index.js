@@ -4,6 +4,7 @@ import { INTERIOR_PARS, INTERIOR_MARCH, interiorChunk } from '../../shaders/inte
 import { EXTRA_KINDS, withExtra, extraUniforms } from './extra.js';
 import * as foil from './foil.js';
 import * as eye from './eye.js';
+import * as catEyes from './cat-eyes.js';
 import * as botanical from './botanical.js';
 import * as smoke from './smoke.js';
 import * as fire from './fire.js';
@@ -18,7 +19,7 @@ import * as living from './living.js';
 import { insideMotion, motionUniforms, MOTION_PARS, prefersReduced, BUILT_IN_SHAPES } from './live.js';
 
 /**
- * Inside modules: one per new resin inside (foil, eye, botanical, smoke, fire, lava, storm,
+ * Inside modules: one per new resin inside (foil, eye, cat-eyes, botanical, smoke, fire, lava, storm,
  * frost), plus `liquid` for
  * liquid with the bubble and / or sand options (plain liquid stays interior.js's, unpatched), plus
  * one per fantasy shape of type 'shape' under its shape id (weapons.js serves sword, axe and
@@ -30,6 +31,8 @@ import { insideMotion, motionUniforms, MOTION_PARS, prefersReduced, BUILT_IN_SHA
  *   march segment, as in shaders/interior.js), using only INTERIOR_PARS (uInteriorColors,
  *   uInteriorDensity, dcIKey, dcILight, dcIVolume, dcIEdge, dcIAlpha), `dcIUp` (the die's
  *   current world up in the canonical frame, set before the loop) and its own `dc<Prefix>` names;
+ * - `setup` (optional, returned with the body): GLSL lines run once before the march loop, after
+ *   dcIUp is set, where the resin block's own names (dcRm, dcIs, vLocalCam) can be read;
  * - `USES_NOISE = true` when the GLSL calls the noise library (dcHash13, dcNoise3, dcFbm3).
  *
  * insidePatch builds pars as [NOISE_GLSL if needed, INTERIOR_PARS, 'vec3 dcIUp;', body] and uses
@@ -38,6 +41,7 @@ import { insideMotion, motionUniforms, MOTION_PARS, prefersReduced, BUILT_IN_SHA
 export const MODULES = {
   foil: [foil.foilInside, foil.USES_NOISE],
   eye: [eye.eyeInside, eye.USES_NOISE],
+  'cat-eyes': [catEyes.catEyesInside, catEyes.USES_NOISE],
   botanical: [botanical.botanicalInside, botanical.USES_NOISE],
   smoke: [smoke.smokeInside, smoke.USES_NOISE],
   fire: [fire.fireInside, fire.USES_NOISE],
@@ -54,13 +58,15 @@ export const MODULES = {
 };
 
 /** Share of the tint target mixed into the resin body at low tier (steps 0), per new inside. */
-export const INSIDE_TINT = Object.freeze({ foil: 0.15, eye: 0.2, botanical: 0.25, smoke: 0.4, fire: 0.45, lava: 0.45, storm: 0.45, frost: 0.3 });
+export const INSIDE_TINT = Object.freeze({ foil: 0.15, eye: 0.2, 'cat-eyes': 0.1, botanical: 0.25, smoke: 0.4, fire: 0.45, lava: 0.45, storm: 0.45, frost: 0.3 });
 
 const UP_LINE = 'dcIUp = normalize( transpose( dcRm ) * vec3( 0.0, 1.0, 0.0 ) * dcIs );';
 
-/** INTERIOR_MARCH with the die's up direction (dcIUp) set on the line after dcIKey's. */
-export function marchWithUp() {
-  return INTERIOR_MARCH.replace(/^([ \t]*)(dcIKey = [^\n]*\n)/m, `$1$2$1${UP_LINE}\n`);
+/** INTERIOR_MARCH with the die's up direction (dcIUp) set on the line after dcIKey's, then a module's `setup` lines. */
+export function marchWithUp(setup = []) {
+  return INTERIOR_MARCH.replace(/^([ \t]*)(dcIKey = [^\n]*\n)/m, (_m, tab, key) =>
+    tab + key + [UP_LINE, ...setup].map((line) => `${tab}${line}\n`).join(''),
+  );
 }
 
 const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
@@ -139,7 +145,7 @@ export function insidePatch(a, flags) {
         : null;
   if (!mod) throw new Error(`dicer: no inside module for "${key}"`);
   const [build, usesNoise] = mod;
-  let { body, uniforms = {} } = build(a, live);
+  let { body, uniforms = {}, setup } = build(a, live);
   if (extra) {
     body = withExtra(body, live);
     uniforms = { ...uniforms, ...extraUniforms(i) };
@@ -147,7 +153,7 @@ export function insidePatch(a, flags) {
   const pars = [usesNoise || extra ? NOISE_GLSL : '', INTERIOR_PARS, live ? MOTION_PARS : '', 'vec3 dcIUp;', body]
     .filter(Boolean)
     .join('\n');
-  const out = { interior: { pars, main: marchWithUp() }, uniforms: live ? { ...motionUniforms(), ...uniforms } : uniforms };
+  const out = { interior: { pars, main: marchWithUp(setup) }, uniforms: live ? { ...motionUniforms(), ...uniforms } : uniforms };
   if (live && prefersReduced()) out.defines = { DICER_CALM: '' };
   return out;
 }

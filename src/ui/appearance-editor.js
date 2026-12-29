@@ -128,7 +128,7 @@ const contrastNote = (look) => {
 };
 const pct = (v, scale = 1) => `${Math.round((Number(v) || 0) * 100 * scale) / scale}%`;
 
-const INSIDE_ICONS = { none: 'fa-ban', liquid: 'fa-droplet', glitter: 'fa-wand-sparkles', swirl: 'fa-hurricane', nebula: 'fa-cloud', shape: 'fa-shapes', foil: 'fa-certificate', eye: 'fa-eye', botanical: 'fa-seedling', smoke: 'fa-smog', fire: 'fa-fire', lava: 'fa-volcano', storm: 'fa-cloud-bolt', frost: 'fa-snowflake' };
+const INSIDE_ICONS = { none: 'fa-ban', liquid: 'fa-droplet', glitter: 'fa-wand-sparkles', swirl: 'fa-hurricane', nebula: 'fa-cloud', shape: 'fa-shapes', foil: 'fa-certificate', eye: 'fa-eye', botanical: 'fa-seedling', smoke: 'fa-smog', fire: 'fa-fire', lava: 'fa-volcano', storm: 'fa-cloud-bolt', frost: 'fa-snowflake', 'cat-eyes': 'fa-cat' };
 const INCLUSION_ICONS = { flower: 'fa-fan', moss: 'fa-leaf', butterfly: 'fa-bugs' };
 const EXTRA_ICONS = { none: 'fa-ban', foil: 'fa-certificate', glitter: 'fa-wand-sparkles', sand: 'fa-braille', bubbles: 'fa-circle-dot' };
 const SHAPE_ICONS = { star: 'fa-star', heart: 'fa-heart', skull: 'fa-skull', sphere: 'fa-circle', sword: 'fa-sword', axe: 'fa-axe', shield: 'fa-shield', dragon: 'fa-dragon', runes: 'fa-wand-magic-sparkles' };

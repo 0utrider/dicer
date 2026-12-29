@@ -24,7 +24,7 @@ export const BODY_PRESET_LISTS = {
   stone: ['granite', 'slate', 'sandstone', 'rock', 'brick'],
   bone: ['bone', 'ivory', 'fossil'],
 };
-export const INTERIOR_TYPES = ['none', 'liquid', 'glitter', 'swirl', 'nebula', 'shape', 'foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost'];
+export const INTERIOR_TYPES = ['none', 'liquid', 'glitter', 'swirl', 'nebula', 'shape', 'foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost', 'cat-eyes'];
 // Literal copy of the inclusion kinds (the unit test pins it to what normalisation accepts).
 export const INCLUSION_LIST = ['flower', 'moss', 'butterfly'];
 // Literal copy of the suspension layer kinds (the unit test pins it to what normalisation accepts).

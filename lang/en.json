@@ -971,7 +971,8 @@
         "fire": "Fire",
         "lava": "Lava",
         "storm": "Storm",
-        "frost": "Frost"
+        "frost": "Frost",
+        "cat-eyes": "Cat eyes"
       },
       "Extra": {
         "none": "Nothing",

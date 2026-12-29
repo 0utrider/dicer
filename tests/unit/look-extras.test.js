@@ -870,7 +870,7 @@ describe('insides', () => {
         ...BASE.map((type) => ({ type })),
         { type: 'liquid', bubble: true },
         { type: 'liquid', sand: true },
-        ...['foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost'].map((type) => ({ type })),
+        ...['foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost', 'cat-eyes'].map((type) => ({ type })),
         ...['sword', 'axe', 'shield', 'dragon', 'runes'].map((shape) => ({ type: 'shape', shape })),
       ];
 
@@ -1658,7 +1658,7 @@ describe('insides', () => {
   });
 
   test('fake mode: uResinTint.w = INSIDE_TINT.foil, no interior chunk', () => {
-    expect(INSIDE_TINT).toEqual({ foil: 0.15, eye: 0.2, botanical: 0.25, smoke: 0.4, fire: 0.45, lava: 0.45, storm: 0.45, frost: 0.3 });
+    expect(INSIDE_TINT).toEqual({ foil: 0.15, eye: 0.2, botanical: 0.25, smoke: 0.4, fire: 0.45, lava: 0.45, storm: 0.45, frost: 0.3, 'cat-eyes': 0.1 });
     const low = { ...FLAGS, interiorSteps: 0 };
     const a = resin({ type: 'foil', colors: ['#ffcf5a', '#d9814a'] }, { color: '#304050' });
     const patch = insidePatch(a, low);
@@ -1690,7 +1690,7 @@ describe('insides', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
     try {
       const cases = [
-        ...['foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost'].map((type) => ({ type })),
+        ...['foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost', 'cat-eyes'].map((type) => ({ type })),
         { type: 'liquid', bubble: true },
         { type: 'liquid', sand: true },
         { type: 'liquid', bubble: true, sand: true },

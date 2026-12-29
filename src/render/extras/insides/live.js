@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { createMotion, stepMotion, restFactor } from './motion.js';
+import { createCatEyes, stepCatEyes } from './cat-eyes-motion.js';
 
 /**
  * Living insides: per-die motion state and its four uniforms (the look-extras chunk side of the
@@ -11,6 +12,7 @@ import { createMotion, stepMotion, restFactor } from './motion.js';
  * - uInteriorFlare (float 0..1): written by inside flares (effects/library/inside-flare.js), never
  *   here; read here only to speed glitter's swirl;
  * - uInteriorSwirl (vec3): glitter's swirl rotation vector, integrated (motion.js SWIRL).
+ * The cat eyes add two of their own, uCatLid and uCatPupil (cat-eyes-motion.js).
  */
 export const MOTION_PARS = [
   'uniform float uInteriorTime;',
@@ -137,11 +139,22 @@ export const insideMotion = {
   step(die, uniforms, q, dtSec, opts) {
     let st = states.get(die);
     if (!st) states.set(die, (st = { m: createMotion(), u: uniforms, last: null }));
-    const m = stepMotion(st.m, q, Math.min(MAX_DT, Math.max(0, dtSec)), opts);
+    const dt = Math.min(MAX_DT, Math.max(0, dtSec));
+    const m = stepMotion(st.m, q, dt, opts);
     uniforms.uInteriorTime.value = m.time;
     uniforms.uInteriorSpin.value.set(m.spin[0], m.spin[1], m.spin[2]);
     uniforms.uInteriorLag.value.set(m.lag[0], m.lag[1], m.lag[2]);
     uniforms.uInteriorSwirl.value.set(m.swirl[0], m.swirl[1], m.swirl[2]);
+    if (uniforms.uCatLid) {
+      const eyes = stepCatEyes((st.eyes ??= createCatEyes()), dt, {
+        spin: Math.hypot(m.spin[0], m.spin[1], m.spin[2]),
+        flare: opts?.flare,
+        reduced: opts?.reduced,
+        resting: (opts?.factor ?? 1) < 1,
+      });
+      uniforms.uCatLid.value = eyes.lid;
+      uniforms.uCatPupil.value = eyes.pupil;
+    }
     return m;
   },
 
