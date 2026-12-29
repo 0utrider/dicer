@@ -111,6 +111,9 @@ export function browserContext({
   };
 }
 
+/** What Duplicate starts from: the theme itself, as the editor looks up no module's theme by its id. */
+export const copyBase = (id) => themeById(id) ?? id;
+
 let ThemeBrowser = null;
 
 export function themeBrowserClass() {
@@ -132,7 +135,7 @@ export function themeBrowserClass() {
         use: DicerThemeBrowser.#onUse,
         create: () => void openEditor({ onSave: refreshThemeBrowser }),
         edit: (_e, t) => void openEditor({ themeId: t.dataset.theme, onSave: afterEdit }),
-        copy: (_e, t) => void openEditor({ base: t.dataset.theme, onSave: refreshThemeBrowser }),
+        copy: (_e, t) => void openEditor({ base: copyBase(t.dataset.theme), onSave: refreshThemeBrowser }),
         remove: DicerThemeBrowser.#onRemove,
         throw: DicerThemeBrowser.#onThrow,
         saveProfile: DicerThemeBrowser.#onSaveProfile,
