@@ -42,6 +42,7 @@ import { registerModeSettings, registerModeSwitch } from './tray/modes.js';
 import { registerTrayTuck, registerTrayTuckSettings } from './tray/tuck.js';
 import { createVoices, registerVoiceSettings } from './sounds/voices.js';
 import { registerActorThemes } from './themes/actors.js';
+import { registerDsnButton } from './themes/dsn-button.js';
 import { openThemeBrowser, refreshThemeBrowser, registerThemeBrowser } from './themes/browser.js';
 import { chosenId, createChoice, registerChoice, registerThemeSettings } from './themes/choice.js';
 import { dsnAppearance, forgetLooks, useFontOffset } from './themes/dsn-look.js';
@@ -190,6 +191,7 @@ registerChoices();
 registerGhosts();
 registerDsnWindows();
 registerSheetButton((actor) => openThemeBrowser({ target: `actor:${actor.id}` }));
+registerDsnButton(openThemeBrowser);
 const reactions = registerReactions(Hooks, createReactions());
 
 Hooks.once('init', () => {

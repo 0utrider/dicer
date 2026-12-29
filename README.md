@@ -5,7 +5,15 @@
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/roileaf)
 [![Patreon](https://c5.patreon.com/external/logo/become_a_patron_button.png)](https://www.patreon.com/roileaf)
 
+<div align="center">
+
+<img src=".github/images/dicer-icon.webp" width="160" alt="Dicer's icon: a ginger cat shaped like a d20">
+
 # Dicer
+
+<img src=".github/images/dice.gif" width="600" alt="Eight turning dice in Dicer themes: Galaxy Nebula, Verdant, Edgelight, Dragon Hoard, Olympus Heights, All-Seeing, Nautilus and Eruption">
+
+</div>
 
 Looks, effects, sounds and pets for **[Dice So Nice](https://gitlab.com/riccisi/foundryvtt-dice-so-nice)**
 on **Foundry VTT v14**. Dice So Nice throws the dice; Dicer gives them resin with living insides,
@@ -28,6 +36,12 @@ elemental trails, celebrations for the big moments, and a little pet that watche
   looks back and more, moving with the die.
 - Glowing edges, hollow numbers, number inks, fonts, icons for the 1 and the 20 of a d20, and a
   studio lighting.
+
+| Galaxy Nebula | Eruption, by Sherp |
+| --- | --- |
+| ![Galaxy Nebula dice, d20 to d4](.github/images/set-galaxy-nebula.webp) | ![Eruption dice, d20 to d4](.github/images/set-eruption.webp) |
+| **Nautilus, by Sherp** | **Olympus Heights, by Sherp** |
+| ![Nautilus dice, d20 to d4](.github/images/set-nautilus.webp) | ![Olympus Heights dice, d20 to d4](.github/images/set-olympus-heights.webp) |
 
 ### Moments
 
