@@ -13,6 +13,7 @@ import {
   sizeOnlyLook,
   solidLook,
 } from './dsn-look.js';
+import { refreshDsnWindows } from './dsn-window.js';
 import { themeById, themesFor } from './library.js';
 
 const MODULE = 'dicer';
@@ -63,11 +64,13 @@ export async function setActorTheme(actor, theme) {
   if (flagOf(actor, DSN)) await actor.unsetFlag(DSN, 'appearance');
   await actor.setFlag(DSN, 'appearance', whole);
   await actor.setFlag(MODULE, 'appearance', { global: chosenRef(theme.id) });
+  refreshDsnWindows(actor);
 }
 
 export async function clearActorTheme(actor) {
   if (flagOf(actor, DSN)) await actor.unsetFlag(DSN, 'appearance');
   await actor.unsetFlag(MODULE, 'appearance');
+  refreshDsnWindows(actor);
 }
 
 /** The theme of an actor whose choice DsN does not know: one made in Dicer 1, or an add-on's default. */

@@ -2,6 +2,7 @@ import { ROLL_ROLES, roleId } from '../rolls/register.js';
 import { actorTheme, clearActorTheme, setActorTheme } from './actors.js';
 import { DSN } from './apply.js';
 import { dsnAppearance, solidLook } from './dsn-look.js';
+import { refreshDsnWindows } from './dsn-window.js';
 
 export const DIE_TARGETS = Object.freeze(['d4', 'd6', 'd8', 'd10', 'd12', 'd20', 'd100']);
 export const DEFAULT_TARGET = 'default';
@@ -142,10 +143,12 @@ export async function assignTarget(
     case 'die':
       await writeEntry(user, 'appearance', t.key, theme ? dieSlot(theme, t.key) : null);
       announce(user, socket);
+      refreshDsnWindows(user);
       return true;
     case 'role':
       await writeEntry(user, 'roleAppearance', roleId(t.key), theme ? roleScope(theme) : null);
       announce(user, socket);
+      refreshDsnWindows(user, roleId(t.key));
       return true;
     case 'actor': {
       const actor = actors.find((a) => a.id === t.key);
