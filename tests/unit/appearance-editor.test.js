@@ -1273,6 +1273,27 @@ describe('the appearance editor', () => {
     await app.close();
   });
 
+  it('duplicates a theme another module registered: its own look, still made for that module', async () => {
+    const { ADDON_THEMES } = await import('../../src/themes/themes.js');
+    const { copyBase } = await import('../../src/v2/themes/browser.js');
+    const appearance = { ...BUILTIN_THEMES[0].appearance, body: { ...BUILTIN_THEMES[0].appearance.body, color: '#ab12cd' } };
+    const theme = { ...BUILTIN_THEMES[0], id: 'my-module.gold', name: 'Module Gold', appearance, source: 'addon', moduleId: 'my-module', forModule: 'my-module' };
+    ADDON_THEMES.set(theme.id, Object.freeze(theme));
+    try {
+      const app = await open({ base: copyBase(theme.id) });
+      await click(app, '[data-action="saveMine"]');
+      const saved = user.setFlag.mock.calls.at(-1)[2].at(-1);
+      expect(saved.name).toContain('Module Gold');
+      expect(saved.id).not.toBe(theme.id);
+      expect(saved.appearance.body.color).toBe('#ab12cd');
+      expect(saved.forModule).toBe('my-module');
+      await app.close();
+    } finally {
+      ADDON_THEMES.delete(theme.id);
+    }
+    expect(copyBase('some-look')).toBe('some-look');
+  });
+
   it('a cleared name is refused (no save under the base theme name)', async () => {
     const app = await open({ themeId: 'user.u1.mine' });
     type(app, 'name', '   ');
