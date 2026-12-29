@@ -15,6 +15,14 @@ const BODY_TYPES = ['opaque', 'resin', 'metal', 'marble', 'pearl', 'iridescent',
 const FINISHES = ['polished', 'brushed', 'antique', 'patina', 'worn', 'mirror'];
 const AGED = ['patina', 'worn']; // metal finishes drawn by the look-extras chunk
 const INTERIOR_TYPES = ['none', 'liquid', 'glitter', 'swirl', 'nebula', 'shape', 'foil', 'eye', 'botanical', 'smoke', 'fire', 'lava', 'storm', 'frost', 'cat-eyes'];
+/** Cat eyes: the coat behind the eyes, and its three colours when a look names none. */
+export const CAT_COATS = Object.freeze({
+  fur: ['#08080b', '#34343f', '#000000'],
+  mist: ['#0b0a2a', '#4a3f94', '#dfe6ff'],
+  stripes: ['#5a1f8f', '#e0409a', '#000000'],
+  lapis: ['#0c1f6a', '#2450b8', '#e8b83e'],
+  face: ['#e08a35', '#a9521a', '#fff6ec'],
+});
 const INCLUSIONS = ['flower', 'moss', 'butterfly'];
 const EXTRAS = ['none', 'foil', 'glitter', 'sand', 'bubbles']; // the suspension over the inside (look-extras chunk)
 // the new insides (drawn by the look-extras chunk) and what they draw while it is missing
@@ -24,7 +32,7 @@ const FILLS = ['paint', 'gold', 'silver', 'enamel', 'outline', 'holo', 'glow'];
 const RELIEFS = ['engraved', 'raised'];
 const COINS = ['numbers', 'heads-tails', 'sun-moon']; // d2 faces; the motifs: look-extras chunk
 /** Crit/fumble icons a die can show instead of the number. */
-export const ICON_IDS = Object.freeze(['starburst', 'crown', 'skull', 'broken-shield', 'heart', 'flame']);
+export const ICON_IDS = Object.freeze(['starburst', 'crown', 'skull', 'broken-shield', 'heart', 'flame', 'dicer']);
 /** Edge sharpness steps: 0 sharp .. 1 very rounded. One cached geometry per step per die type. */
 export const EDGE_STEPS = Object.freeze([0, 0.25, 0.5, 0.75, 1]);
 /** Styled bevel strips (edges.strip.style; the first is the default); a strip draws only with strength > 0 and a rounded edge. */
@@ -138,6 +146,12 @@ function bodyImageOf(b) {
   };
 }
 
+/** The cat eyes' coat: {coat, coatColors}, or nothing (no field: other insides keep their key). */
+function coatOf(it) {
+  if (it.type !== 'cat-eyes' || !Object.hasOwn(CAT_COATS, it.coat)) return {};
+  return { coat: it.coat, coatColors: CAT_COATS[it.coat].map((d, i) => color(it.coatColors?.[i], d)) };
+}
+
 function faceImages(f, tint) {
   const faces = {};
   for (const t of FACE_TYPES) {
@@ -187,6 +201,7 @@ export function normalizeAppearance(input) {
       extra: pick(it.extra, EXTRAS, 'none'),
       extraColor: color(it.extraColor, '#ffffff'),
       extraDensity: num(it.extraDensity, 0, 1, 0.5),
+      ...coatOf(it),
     };
     if (body.type !== 'resin') interior.type = 'none';
     const radius = edgeRadius(e, D.edges.radius);
@@ -204,6 +219,7 @@ export function normalizeAppearance(input) {
         depth: num(n.depth, 0, 1, D.numbers.depth),
         font: font(n.font, D.numbers.font),
         pips: n.pips === true,
+        ...(n.hidden === true && { hidden: true }), // no numbers at all: the roll is read in chat
         coin: pick(n.coin, COINS, 'numbers'),
         // glyph scale and stroke weight (engrave.js uNum); the defaults draw exactly as before
         size: clampNum(n.size, 0.6, 1.4, 1),

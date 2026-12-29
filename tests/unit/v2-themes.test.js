@@ -27,7 +27,7 @@ describe('v2 themes as DsN looks (DsN 5.9)', () => {
         expect(
           Object.keys(part)
             .filter(
-              (k) => !['labelInk', 'labelInkSettings', 'fontScale', 'outlineWidth'].includes(k),
+              (k) => !['labelInk', 'labelInkSettings', 'labelRelief', 'fontScale', 'outlineWidth'].includes(k),
             )
             .sort(),
         ).toEqual([
@@ -210,6 +210,7 @@ describe('v2 theme browser', () => {
           color2: '#b9d4f2',
           roughness: 25,
           hollow: false,
+          noNumbers: false,
           glowColor: '#ffffff',
           glowIntensity: 0,
           strip: 'body',
@@ -249,6 +250,7 @@ describe('v2 theme browser', () => {
           extraDensity: 50,
           roughness: 5,
           hollow: false,
+          noNumbers: false,
           glowColor: '#ffffff',
           glowIntensity: 0,
           strip: 'body',

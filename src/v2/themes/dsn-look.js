@@ -97,6 +97,7 @@ export function materialSettingsOf(a) {
       extra: i.extra,
       extraColor: i.extraColor,
       extraDensity: pct(i.extraDensity),
+      ...(i.coat ? { coat: i.coat, coatColor: i.coatColors[0], coatColor2: i.coatColors[1], coatColor3: i.coatColors[2] } : {}),
       roughness: pct(b.roughness),
     };
   }
@@ -123,7 +124,7 @@ export function dsnLook(a) {
   const bold = hollow ? 0 : boldWidthOf(a.numbers.weight);
   const width =
     !hollow && lined ? outlineWidthOf(a.numbers.outlineWidth) + bold : bold > 0 ? bold : 1;
-  const ink = labelInkOf(a.numbers.fill);
+  const ink = a.numbers.hidden ? null : labelInkOf(a.numbers.fill);
   const fontScale = fontScaleOf(a.numbers.size);
   const fontOffset = fontOffsetOf(a.numbers);
   return {
@@ -153,7 +154,7 @@ export function dsnLook(a) {
         }
       : {}),
     material: bodyMaterialId(a.body.type),
-    ...(a.numbers.depth > 0 ? {} : { labelRelief: false }),
+    ...(a.numbers.depth > 0 && !a.numbers.hidden ? {} : { labelRelief: false }),
     materialSettings: {
       ...materialSettingsOf(a),
       ...detailSettingsOf(a, readable, stripActive(a)),

@@ -21,7 +21,7 @@ const good = () => ({
 
 describe('built-in themes', () => {
   it('has at least 20 themes with unique ids, including every look', () => {
-    expect(BUILTIN_THEMES.length).toBe(40);
+    expect(BUILTIN_THEMES.length).toBe(46);
     const ids = BUILTIN_THEMES.map((t) => t.id);
     expect(new Set(ids).size).toBe(ids.length);
     for (const id of Object.keys(LOOKS)) {

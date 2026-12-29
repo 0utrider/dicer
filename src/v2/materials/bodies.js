@@ -332,7 +332,7 @@ export function createBodyMaterial(DiceMaterial, type) {
 
   material.registerProcessMaterialCallback((diceType, mat, appearance) => {
     applySettings(type, mat, appearance?.materialSettings ?? {});
-    applyDetailSettings(mat, appearance?.materialSettings ?? {}, type);
+    applyDetailSettings(mat, appearance?.materialSettings ?? {}, type, appearance);
     applyBodyImageSettings(mat, appearance?.materialSettings ?? {}, diceType);
     markHook(mat, appearance);
   });

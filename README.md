@@ -27,13 +27,13 @@ elemental trails, celebrations for the big moments, and a little pet that watche
 
 ### Looks
 
-- **39 dice themes**, 17 of them by Sherp. Open **Browse themes** in Dicer's module settings, pick one
+- **46 dice themes**, 17 of them by Sherp. Open **Browse themes** in Dicer's module settings, pick one
   and press **Use as my dice**: it becomes your dice look in Dice So Nice, where you can still change
   every part of it.
 - **Eleven materials** to build your own dice with in Dice So Nice: clear resin, jelly, metal, marble,
   pearl, iridescent, gemstone, wood, stone, bone and opaque.
 - **Living insides** for resin dice: liquid, glitter, nebula, fire, lava, storm, frost, an eye that
-  looks back, a cat's eyes that watch you and slowly blink, and more, moving with the die.
+  looks back, cat eyes that watch you and slowly blink, and more, moving with the die.
 - Glowing edges, hollow numbers, number inks, fonts, icons for the 1 and the 20 of a d20, and a
   studio lighting.
 

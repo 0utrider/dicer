@@ -404,13 +404,15 @@ describe('v2 d20 icons as DsN dice systems', () => {
     const dice3d = { addSystem: vi.fn(), addDicePreset: vi.fn() };
     const ids = registerIconSystems(dice3d, DiceSystem, BUILTIN_THEMES, (k) => k);
     expect(ids.sort()).toEqual([
+      'dicer-icons-dicer-none-serif',
       'dicer-icons-flame-none-uncial',
       'dicer-icons-heart-none-blackletter',
       'dicer-icons-none-skull-serif',
+      'dicer-icons-only-dicer-none-serif',
       'dicer-icons-starburst-none-serif',
       'dicer-icons-starburst-none-uncial',
     ]);
-    expect(iconCombos().length).toBe(5);
+    expect(iconCombos().length).toBe(7);
     for (const [preset] of dice3d.addDicePreset.mock.calls) {
       expect(preset.type).toBe('d20');
       expect(preset.labels.length).toBe(20);
@@ -422,7 +424,7 @@ describe('v2 d20 icons as DsN dice systems', () => {
     expect(system.group).toBe('Dicer');
     expect(system.mesh).toBe('rounded');
     expect(system.name).toMatch(
-      /^DICER\.V2\.Icons: DICER\.Appearance\.Icon\.\w+ \(DICER\.Appearance\.FontKind\.\w+\)$/,
+      /^DICER\.V2\.Icons: DICER\.Appearance\.Icon\.\w+ \(DICER\.Appearance\.(FontKind\.\w+|Numbers\.Hidden)\)$/,
     );
   });
 
@@ -467,6 +469,8 @@ describe('v2 material settings: DsN`s own dialog, groups and showIf', () => {
       inclusion: { inside: 'botanical' },
       bubble: { inside: 'liquid' },
       sand: { inside: 'liquid' },
+      coat: { inside: 'cat-eyes' },
+      ...Object.fromEntries(['coatColor', 'coatColor2', 'coatColor3'].map((k) => [k, { inside: 'cat-eyes', coat: ['fur', 'mist', 'stripes', 'lapis', 'face'] }])),
       extraColor: { extra: ['foil', 'glitter', 'sand', 'bubbles'] },
       extraDensity: { extra: ['foil', 'glitter', 'sand', 'bubbles'] },
       stripColor: styled,

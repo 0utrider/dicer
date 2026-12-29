@@ -90,6 +90,7 @@ describe('v2 theme celebrations as material reactions', () => {
     expect(resin).toMatchObject({
       inside: expect.any(String),
       hollow: false,
+      noNumbers: false,
       strip: 'body',
     });
     expect(Object.hasOwn(resin, 'irisColor')).toBe(true);

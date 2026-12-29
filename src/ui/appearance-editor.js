@@ -57,6 +57,7 @@ import {
   BODY_PRESET_LISTS,
   INTERIOR_TYPES,
   INCLUSION_LIST,
+  COAT_LIST,
   EXTRA_LIST,
   SHAPES,
   FILLS,
@@ -130,6 +131,7 @@ const pct = (v, scale = 1) => `${Math.round((Number(v) || 0) * 100 * scale) / sc
 
 const INSIDE_ICONS = { none: 'fa-ban', liquid: 'fa-droplet', glitter: 'fa-wand-sparkles', swirl: 'fa-hurricane', nebula: 'fa-cloud', shape: 'fa-shapes', foil: 'fa-certificate', eye: 'fa-eye', botanical: 'fa-seedling', smoke: 'fa-smog', fire: 'fa-fire', lava: 'fa-volcano', storm: 'fa-cloud-bolt', frost: 'fa-snowflake', 'cat-eyes': 'fa-cat' };
 const INCLUSION_ICONS = { flower: 'fa-fan', moss: 'fa-leaf', butterfly: 'fa-bugs' };
+const COAT_ICONS = { none: 'fa-ban', fur: 'fa-paw', mist: 'fa-moon', stripes: 'fa-bars-staggered', lapis: 'fa-gem', face: 'fa-cat' };
 const EXTRA_ICONS = { none: 'fa-ban', foil: 'fa-certificate', glitter: 'fa-wand-sparkles', sand: 'fa-braille', bubbles: 'fa-circle-dot' };
 const SHAPE_ICONS = { star: 'fa-star', heart: 'fa-heart', skull: 'fa-skull', sphere: 'fa-circle', sword: 'fa-sword', axe: 'fa-axe', shield: 'fa-shield', dragon: 'fa-dragon', runes: 'fa-wand-magic-sparkles' };
 const EDGE_NAMES = ['sharp', 'crisp', 'soft', 'round', 'veryRound'];
@@ -368,6 +370,7 @@ export class AppearanceEditor extends HandlebarsApplicationMixin(ApplicationV2) 
       finishes: active(services.finishes ?? FINISHES, (services.finishes ?? FINISHES).includes(form.body.finish) ? form.body.finish : (services.finishes ?? FINISHES)[0], 'DICER.Appearance.Finish.'),
       insideTypes: active(INTERIOR_TYPES, form.interior.type, 'DICER.Appearance.InsideType.', INSIDE_ICONS),
       inclusions: active(INCLUSION_LIST, form.interior.inclusion, 'DICER.Appearance.Inclusion.', INCLUSION_ICONS),
+      coats: active(COAT_LIST, form.interior.coat ?? 'none', 'DICER.Appearance.Coat.', COAT_ICONS),
       extraKinds: active(EXTRA_LIST, form.interior.extra, 'DICER.Appearance.Extra.', EXTRA_ICONS),
       shapes: active(SHAPES, form.interior.shape, 'DICER.Appearance.Shape.', SHAPE_ICONS),
       dieShapes: Object.entries(DIE_SHAPES).map(([type, list]) => ({ type, label: fmt('DICER.Appearance.Shapes.Of', { die: type }), choices: active(list, form.shapes[type] ?? 'classic', 'DICER.Appearance.Shapes.') })),

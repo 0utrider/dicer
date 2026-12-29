@@ -1,10 +1,15 @@
 import { describe, expect, test } from 'vitest';
-import { normalizeAppearance } from '../../src/look/appearance.js';
+import { CAT_COATS, normalizeAppearance } from '../../src/look/appearance.js';
 import { BLINK, createCatEyes, lidAt, stepCatEyes } from '../../src/render/extras/insides/cat-eyes-motion.js';
 import { CAT, CAT_SETUP, catEyesInside } from '../../src/render/extras/insides/cat-eyes.js';
 import { insidePatch, marchWithUp } from '../../src/render/extras/insides/index.js';
 import { insideMotion } from '../../src/render/extras/insides/live.js';
 import { lookOf, resinGlsl } from '../../src/v2/materials/resin.js';
+import { iconChar, iconLabels, iconPackOf, iconSystemId, isIconOnly } from '../../src/v2/themes/icons.js';
+import { applyDetailSettings, detailUniforms } from '../../src/v2/materials/details.js';
+import { dsnAppearance, dsnLook, materialSettingsOf } from '../../src/v2/themes/dsn-look.js';
+import { BUILTIN_THEMES } from '../../src/themes/themes.js';
+import { COAT_COLORS, appearanceFromForm, formFromAppearance, setField } from '../../src/ui/appearance-form.js';
 
 const FLAGS = { interiors: true, interiorSteps: 32, insideMotion: true };
 const look = normalizeAppearance({ body: { type: 'resin' }, interior: { type: 'cat-eyes' } });
@@ -88,9 +93,58 @@ describe('cat eyes: the inside', () => {
     expect(pars).toContain('uniform float uCatLid;');
   });
 
+  test('the ray is straightened before the march works out its interval', () => {
+    const { main } = insidePatch(look, FLAGS).interior;
+    expect(main.indexOf('vLocalPos - vLocalCam')).toBeGreaterThan(0);
+    expect(main.indexOf('vLocalPos - vLocalCam')).toBeLessThan(main.indexOf('vec2 dcIt ='));
+  });
+
+  test('a coat is stored for cat eyes only, and reaches the shader, the settings and the editor form', () => {
+    expect(look.interior).not.toHaveProperty('coat');
+    expect(catEyesInside(look).uniforms.uCatCoat.value).toBe(0);
+    expect(normalizeAppearance({ interior: { type: 'nebula', coat: 'fur' } }).interior).not.toHaveProperty('coat');
+    expect(COAT_COLORS).toEqual(CAT_COATS);
+    Object.keys(CAT_COATS).forEach((coat, i) => {
+      const a = normalizeAppearance({ body: { type: 'resin' }, interior: { type: 'cat-eyes', coat, coatColors: ['#112233', 'red'] } });
+      expect(a.interior.coatColors).toEqual(['#112233', CAT_COATS[coat][1], CAT_COATS[coat][2]]);
+      expect(catEyesInside(a).uniforms.uCatCoat.value).toBe(i + 1);
+      expect(lookOf('resin', materialSettingsOf(a)).interior).toEqual(a.interior);
+      expect(appearanceFromForm(formFromAppearance(a)).interior).toEqual(a.interior);
+    });
+    expect(appearanceFromForm(setField(formFromAppearance(look), 'interior.coat', 'lapis')).interior.coatColors).toEqual(CAT_COATS.lapis);
+  });
+
+  test('seven cat themes: an outline on every number, no metal edge', () => {
+    const cats = BUILTIN_THEMES.filter((t) => t.appearance.interior.type === 'cat-eyes').map((t) => t.appearance);
+    expect(cats.length).toBe(7);
+    for (const a of cats) {
+      expect(a.numbers.icons.crit).toBe('dicer');
+      expect(a.numbers.outlineWidth).toBe(0.8);
+      expect(a.edges.strip.style).toBe('body');
+    }
+  });
+
+  test('only Night Prowler has no numbers; ticking the switch off brings them back', () => {
+    const bare = BUILTIN_THEMES.filter((t) => t.appearance.numbers.hidden);
+    expect(bare.map((t) => t.id)).toEqual(['night-prowler']);
+    const a = bare[0].appearance;
+    expect(dsnLook(a)).toMatchObject({ labelRelief: false, materialSettings: { noNumbers: true } });
+    expect(detailUniforms({ noNumbers: true }, undefined, '#ffffff').uDcBare.toArray()).toEqual([1, 1, 1, 1]);
+    expect(detailUniforms({}).uDcBare.w).toBe(0);
+    const only = iconPackOf(a);
+    expect(isIconOnly(dsnAppearance(bare[0]).d20.system)).toBe(true);
+    expect(iconLabels(only).filter(Boolean)).toEqual([iconChar('dicer')]);
+    const off = (system) => { const mat = { userData: {} }; applyDetailSettings(mat, { noNumbers: true }, null, { system }); return mat.userData.uniforms.uDcBare.value.w; };
+    expect([off(iconSystemId(only)), off('dicer-icons-dicer-none-serif'), off('standard')]).toEqual([0, 1, 1]);
+    const shown = appearanceFromForm(setField(formFromAppearance(a), 'numbers.hidden', false));
+    expect(shown.numbers).not.toHaveProperty('hidden');
+    expect(dsnLook(shown).materialSettings).not.toHaveProperty('noNumbers');
+  });
+
   test('smaller in a d4, full size elsewhere', () => {
     const a = lookOf('resin', { inside: 'cat-eyes' });
     expect(resinGlsl(a, 'd4').uniforms.uCatFit.value).toBe(CAT.d4);
     expect(resinGlsl(a, 'd20').uniforms.uCatFit.value).toBe(1);
+    expect(['d2', 'd20'].map((t) => resinGlsl(a, t).uniforms.uCatCoin.value)).toEqual([1, 0]);
   });
 });

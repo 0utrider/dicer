@@ -103,6 +103,22 @@ const S = ([id, name, mat, look]) => build(id, name, N(look), mat, null, [], 'Sh
 /** A theme from an existing look: [look id, sound material, celebration?]. */
 const L = ([id, mat, rule]) => build(id, LOOKS[id].name, A(id), mat, null, rule ? [rule] : []);
 
+/** A cat eyes theme. Its natural 20 glows in the eyes' colour and purrs with the cat pet's own sound. */
+const cat = (id, name, [color, color2], eyes, coat, coatColors, ink, outline, hidden = false) =>
+  build(
+    id,
+    name,
+    N({
+      body: { type: 'resin', color, color2, roughness: 0.03 },
+      interior: { type: 'cat-eyes', colors: eyes, density: 0.35, ...(coat && { coat, coatColors }) },
+      numbers: { fill: 'paint', icons: { crit: 'dicer' }, color: ink, contrast: false, outline, outlineWidth: 0.8, depth: 0.5, hidden },
+      edges: { radius: 0.25 },
+    }),
+    'glass',
+    null,
+    [{ ...nat(20, 'glow-pulse', null, eyes[0]), sound: { src: 'modules/dicer/assets/sounds/dsn/pets/cat-petPurr.ogg' } }],
+  );
+
 const D = [
   '@@dicer-themes-start',
   [
@@ -192,20 +208,13 @@ const D = [
       null,
       [nat(1, 'shatter', 'thud')],
     ),
-    build(
-      'nine-lives',
-      'Nine Lives',
-      N({
-        body: { type: 'resin', color: '#3a1c0a', color2: '#1a1a22', roughness: 0.03 },
-        interior: { type: 'cat-eyes', colors: ['#6fe04a', '#c8641c'], density: 0.35 },
-        numbers: { fill: 'paint', color: '#fff1dc', depth: 0.5 },
-        edges: { radius: 0.25, strip: { style: 'metal', color: '#c9701f', strength: 1 } },
-      }),
-      'glass',
-      null,
-      // the cat pet's own purr, already shipped
-      [{ ...nat(20, 'glow-pulse', null, '#6fe04a'), sound: { src: 'modules/dicer/assets/sounds/dsn/pets/cat-petPurr.ogg' } }],
-    ),
+    cat('night-prowler', 'Night Prowler', ['#3a1c0a', '#1a1a22'], ['#6fe04a', '#c8641c'], null, null, '#fff1dc', '#140a04', true),
+    cat('ginger-cat', 'Ginger Cat', ['#f3d9bd', '#c98a55'], ['#c9cf5a', '#8a4a22'], 'face', ['#e08a35', '#a9521a', '#fff6ec'], '#3a1a08', '#fff3e2'),
+    cat('black-cat', 'Black Cat', ['#8c8c9a', '#3a3a46'], ['#e8c23a', '#1a1410'], 'fur', ['#08080b', '#34343f', '#000000'], '#ffd000', '#000000'),
+    cat('cheshire-cat', 'Cheshire Cat', ['#e6b8e8', '#8a4aa8'], ['#f2e23a', '#3a0f4a'], 'stripes', ['#5a1f8f', '#e0409a', '#000000'], '#fff4fb', '#2a0a45'),
+    cat('temple-cat', 'Temple Cat', ['#a8c0f0', '#3a58b0'], ['#3fe0d0', '#e0b040'], 'lapis', ['#0c1f6a', '#2450b8', '#e8b83e'], '#ffdf8a', '#060f38'),
+    cat('alley-cat', 'Alley Cat', ['#a0a0e0', '#4a4a90'], ['#ffb02a', '#2a1a3a'], 'mist', ['#0b0a2a', '#4a3f94', '#dfe6ff'], '#e6eaff', '#0b0a2a'),
+    cat('ghost-cat', 'Ghost Cat', ['#eef4f8', '#c4d4e0'], ['#5ac8ff', '#6a8296'], 'mist', ['#8fa6b8', '#f2f8fc', '#ffffff'], '#1c3a52', '#f6fbff'),
     build(
       'verdant',
       'Verdant',

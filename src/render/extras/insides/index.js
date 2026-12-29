@@ -31,8 +31,9 @@ import { insideMotion, motionUniforms, MOTION_PARS, prefersReduced, BUILT_IN_SHA
  *   march segment, as in shaders/interior.js), using only INTERIOR_PARS (uInteriorColors,
  *   uInteriorDensity, dcIKey, dcILight, dcIVolume, dcIEdge, dcIAlpha), `dcIUp` (the die's
  *   current world up in the canonical frame, set before the loop) and its own `dc<Prefix>` names;
- * - `setup` (optional, returned with the body): GLSL lines run once before the march loop, after
- *   dcIUp is set, where the resin block's own names (dcRm, dcIs, vLocalCam) can be read;
+ * - `setup` (optional, returned with the body): GLSL lines run once before the march, ahead of
+ *   its interval, where the resin block's own names (dcRm, dcIs, vLocalCam) can be read and the ray
+ *   (dcIdv, dcIdl, dcIrd) and dcRefracted changed;
  * - `USES_NOISE = true` when the GLSL calls the noise library (dcHash13, dcNoise3, dcFbm3).
  *
  * insidePatch builds pars as [NOISE_GLSL if needed, INTERIOR_PARS, 'vec3 dcIUp;', body] and uses
@@ -62,11 +63,11 @@ export const INSIDE_TINT = Object.freeze({ foil: 0.15, eye: 0.2, 'cat-eyes': 0.1
 
 const UP_LINE = 'dcIUp = normalize( transpose( dcRm ) * vec3( 0.0, 1.0, 0.0 ) * dcIs );';
 
-/** INTERIOR_MARCH with the die's up direction (dcIUp) set on the line after dcIKey's, then a module's `setup` lines. */
+/** INTERIOR_MARCH with the die's up direction (dcIUp) set on the line after dcIKey's, and a module's `setup` lines ahead of the march's interval. */
 export function marchWithUp(setup = []) {
   return INTERIOR_MARCH.replace(/^([ \t]*)(dcIKey = [^\n]*\n)/m, (_m, tab, key) =>
-    tab + key + [UP_LINE, ...setup].map((line) => `${tab}${line}\n`).join(''),
-  );
+    `${tab}${key}${tab}${UP_LINE}\n`,
+  ).replace(/^([ \t]*)(vec2 dcIt = )/m, (_m, tab, line) => setup.map((l) => `${tab}${l}\n`).join('') + tab + line);
 }
 
 const luminance = (c) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

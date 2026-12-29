@@ -29,6 +29,15 @@ export const INTERIOR_TYPES = ['none', 'liquid', 'glitter', 'swirl', 'nebula', '
 export const INCLUSION_LIST = ['flower', 'moss', 'butterfly'];
 // Literal copy of the suspension layer kinds (the unit test pins it to what normalisation accepts).
 export const EXTRA_LIST = ['none', 'foil', 'glitter', 'sand', 'bubbles'];
+// Literal copy of the cat eyes' coats and their colours (the unit test pins them to CAT_COATS).
+export const COAT_COLORS = {
+  fur: ['#08080b', '#34343f', '#000000'],
+  mist: ['#0b0a2a', '#4a3f94', '#dfe6ff'],
+  stripes: ['#5a1f8f', '#e0409a', '#000000'],
+  lapis: ['#0c1f6a', '#2450b8', '#e8b83e'],
+  face: ['#e08a35', '#a9521a', '#fff6ec'],
+};
+export const COAT_LIST = ['none', ...Object.keys(COAT_COLORS)];
 export const SHAPES = ['star','heart', 'skull', 'sphere', 'sword', 'axe', 'shield', 'dragon', 'runes'];
 // Literal lists (the unit test pins them to what normalisation accepts).
 export const D4_SHAPES = ['classic', 'crystal'];
@@ -39,7 +48,7 @@ export const FILLS = ['paint', 'gold', 'silver', 'enamel', 'outline', 'holo', 'g
 export const RELIEFS = ['engraved', 'raised'];
 // A literal list, not ICON_IDS: importing that name would add an export to the world-start chunk
 // (the unit test pins this list to what normalisation accepts).
-export const ICON_CHOICES = ['none', 'starburst', 'crown', 'skull', 'broken-shield', 'heart', 'flame'];
+export const ICON_CHOICES = ['none', 'starburst', 'crown', 'skull', 'broken-shield', 'heart', 'flame', 'dicer'];
 // Literal, like ICON_CHOICES (the unit test pins it to FONT_IDS_BUILTIN).
 const BUILTIN_FONTS = ['serif', 'sans', 'blackletter', 'norse', 'uncial', 'scifi', 'handwritten', 'deco'];
 export const FONT_KINDS = [...BUILTIN_FONTS, 'css', 'file'];
@@ -85,6 +94,7 @@ export function formFromAppearance(raw) {
       extra: inside.extra,
       extraColor: inside.extraColor,
       extraDensity: inside.extraDensity,
+      ...(inside.coat && { coat: inside.coat, coat1: inside.coatColors[0], coat2: inside.coatColors[1], coat3: inside.coatColors[2] }),
     },
     numbers: {
       fill: a.numbers.fill,
@@ -96,6 +106,7 @@ export function formFromAppearance(raw) {
       inkGlow: a.numbers.inkGlow,
       depth: a.numbers.depth,
       pips: a.numbers.pips,
+      hidden: a.numbers.hidden === true,
       coin: a.numbers.coin,
       size: a.numbers.size,
       weight: a.numbers.weight,
@@ -154,7 +165,7 @@ export function appearanceFromForm(form) {
   return normalizeAppearance({
     body: { type: b.type, color: b.color, color2: b.color2, finish: b.finish, roughness: n(b.roughness), preset: b.preset, streaks: b.streaks },
     interior: { type: i.type, colors: [i.color1, i.color2], density: n(i.density), shape: i.shape, inclusion: i.inclusion, bubble: i.bubble, sand: i.sand,
-      motion: i.motion, extra: i.extra, extraColor: i.extraColor, extraDensity: n(i.extraDensity) },
+      motion: i.motion, extra: i.extra, extraColor: i.extraColor, extraDensity: n(i.extraDensity), coat: i.coat, coatColors: [i.coat1, i.coat2, i.coat3] },
     numbers: {
       fill: num.fill,
       relief: num.relief,
@@ -165,6 +176,7 @@ export function appearanceFromForm(form) {
       depth: n(num.depth),
       font: fontIdOf(num),
       pips: num.pips === true,
+      hidden: num.hidden === true,
       coin: num.coin,
       size: n(num.size),
       weight: n(num.weight),
@@ -221,6 +233,8 @@ export function visibleSections(look) {
     // the living-inside toggle and the suspension layer: any inside of a resin body
     insideMotion: hasInside,
     extraLayer: hasInside,
+    coat: hasInside && look?.interior?.type === 'cat-eyes',
+    coatColors: hasInside && look?.interior?.type === 'cat-eyes' && !!look.interior.coat,
     extraDetails: hasInside && EXTRA_LIST.indexOf(look?.interior?.extra) > 0,
     // the aged metal finishes' verdigris / grime colour is the second colour
     color2: TWO_TONE.includes(body) || (body === 'metal' && (look?.body?.finish === 'patina' || look?.body?.finish === 'worn')),
@@ -270,6 +284,10 @@ export function setField(form, path, value) {
     out.body = { ...(isObj(out.body) ? out.body : {}), ...PRESET_COLORS[value] };
   } else if (path === 'body.finish' && (value === 'patina' || value === 'worn') && out.body?.finish !== value) {
     out.body = { ...(isObj(out.body) ? out.body : {}), ...PRESET_COLORS[value] };
+  }
+  if (path === 'interior.coat' && COAT_COLORS[value] && out.interior?.coat !== value) {
+    const [coat1, coat2, coat3] = COAT_COLORS[value];
+    out.interior = { ...(isObj(out.interior) ? out.interior : {}), coat1, coat2, coat3 };
   }
   // a theme's trail colours belong to its element: another pick drops them
   if (path === 'fx.trail' && out.fx?.trail !== value) out.fx = { ...(isObj(out.fx) ? out.fx : {}), trailColors: null };

@@ -26,7 +26,7 @@ const packFont = (a) => {
 export function iconPackOf(a) {
   const icons = iconsOf(a);
   if (!icons) return null;
-  return { ...icons, font: packFont(a), ...edgesOf(a) };
+  return { ...icons, ...(a.numbers.hidden && { only: true }), font: packFont(a), ...edgesOf(a) };
 }
 
 export function pipPackOf(a) {
@@ -43,8 +43,11 @@ export function coinPackOf(a) {
 const fontSlug = (font) =>
   Object.hasOwn(FONTS, font) ? font : fontFamilyOf(font).replace(/[^A-Za-z0-9]+/g, '-');
 
-export const iconSystemId = ({ crit, fumble, font = 'serif', rounded = true, edge = null }) =>
-  `dicer-icons-${crit ?? 'none'}-${fumble ?? 'none'}-${fontSlug(font)}${edgeSuffix({ rounded, edge })}`;
+/** A look with no numbers keeps its icons: its d20 comes from a system whose other faces are blank. */
+const ONLY = 'dicer-icons-only-';
+export const isIconOnly = (system) => typeof system === 'string' && system.startsWith(ONLY);
+export const iconSystemId = ({ crit, fumble, only = false, font = 'serif', rounded = true, edge = null }) =>
+  `${only ? ONLY : 'dicer-icons-'}${crit ?? 'none'}-${fumble ?? 'none'}-${fontSlug(font)}${edgeSuffix({ rounded, edge })}`;
 
 export const iconPackFont = ({ font = 'serif' }) => `${fontFamilyOf(font)}, ${ICON_FONT}`;
 
@@ -57,8 +60,8 @@ export const COIN_FONT_SCALE = 1.8;
 export const pipLabels = () => [...PIP_CHARS];
 export const coinLabels = ({ coin }) => COIN_PAIRS[coin].map((id) => COIN_CHARS[id]);
 
-export function iconLabels({ crit, fumble }) {
-  const labels = Array.from({ length: 20 }, (_, i) => String(i + 1));
+export function iconLabels({ crit, fumble, only = false }) {
+  const labels = Array.from({ length: 20 }, (_, i) => (only ? '' : String(i + 1)));
   if (fumble) labels[0] = iconChar(fumble);
   if (crit) labels[19] = iconChar(crit);
   return labels;
@@ -111,7 +114,8 @@ export function registerIconSystems(
       .filter(Boolean)
       .map((icon) => localize(`DICER.Appearance.Icon.${icon}`))
       .join(', ');
-    const name = `${localize('DICER.V2.Icons')}: ${names} (${fontName(pack, localize)})`;
+    const note = pack.only ? localize('DICER.Appearance.Numbers.Hidden') : fontName(pack, localize);
+    const name = `${localize('DICER.V2.Icons')}: ${names} (${note})`;
     const system = new DiceSystem(id, name, 'default', GROUP);
     system.setMesh?.(meshOf(pack));
     dice3d.addSystem(system);

@@ -114,6 +114,23 @@
                 <div class="dicer-field dicer-ae-color"><span>{{localize "DICER.Appearance.Inside.SecondColor"}}</span><span class="dicer-ae-color-pair"><input type="color" value="{{form.interior.color2}}" data-color-for="interior.color2" aria-label="{{localize "DICER.Appearance.Inside.SecondColor"}}"><input type="text" name="interior.color2" value="{{form.interior.color2}}" maxlength="7" spellcheck="false" aria-label="{{localize "DICER.Appearance.Inside.SecondColor"}}"></span></div>
               </div>
               <label class="dicer-field dicer-ae-range"><span>{{localize "DICER.Appearance.Inside.Density"}}<output data-for="interior.density">{{pct.density}}</output></span><input type="range" name="interior.density" min="0" max="1" step="0.01" value="{{form.interior.density}}"></label>
+              {{#if show.coat}}
+                <div class="dicer-field">
+                  <span>{{localize "DICER.Appearance.Inside.Coat"}}</span>
+                  <div class="dicer-ae-chips" role="radiogroup" aria-label="{{localize "DICER.Appearance.Inside.Coat"}}">
+                    {{#each coats}}
+                      <button type="button" class="dicer-ae-chip {{#if active}}active{{/if}}" role="radio" aria-checked="{{#if active}}true{{else}}false{{/if}}" data-action="setField" data-field="interior.coat" data-value="{{id}}"><i class="fa-solid {{icon}}"></i><span>{{label}}</span></button>
+                    {{/each}}
+                  </div>
+                </div>
+                {{#if show.coatColors}}
+                  <div class="dicer-ae-row">
+                    <div class="dicer-field dicer-ae-color"><span>{{localize "DICER.Appearance.Inside.CoatColor"}}</span><span class="dicer-ae-color-pair"><input type="color" value="{{form.interior.coat1}}" data-color-for="interior.coat1" aria-label="{{localize "DICER.Appearance.Inside.CoatColor"}}"><input type="text" name="interior.coat1" value="{{form.interior.coat1}}" maxlength="7" spellcheck="false" aria-label="{{localize "DICER.Appearance.Inside.CoatColor"}}"></span></div>
+                    <div class="dicer-field dicer-ae-color"><span>{{localize "DICER.Appearance.Inside.CoatColor2"}}</span><span class="dicer-ae-color-pair"><input type="color" value="{{form.interior.coat2}}" data-color-for="interior.coat2" aria-label="{{localize "DICER.Appearance.Inside.CoatColor2"}}"><input type="text" name="interior.coat2" value="{{form.interior.coat2}}" maxlength="7" spellcheck="false" aria-label="{{localize "DICER.Appearance.Inside.CoatColor2"}}"></span></div>
+                    <div class="dicer-field dicer-ae-color"><span>{{localize "DICER.Appearance.Inside.CoatColor3"}}</span><span class="dicer-ae-color-pair"><input type="color" value="{{form.interior.coat3}}" data-color-for="interior.coat3" aria-label="{{localize "DICER.Appearance.Inside.CoatColor3"}}"><input type="text" name="interior.coat3" value="{{form.interior.coat3}}" maxlength="7" spellcheck="false" aria-label="{{localize "DICER.Appearance.Inside.CoatColor3"}}"></span></div>
+                  </div>
+                {{/if}}
+              {{/if}}
               {{#if show.inclusion}}
                 <div class="dicer-field">
                   <span>{{localize "DICER.Appearance.Inside.Inclusion"}}</span>
@@ -210,6 +227,7 @@
           </div>
           <div class="dicer-ae-row dicer-ae-toggles">
             <label class="dicer-ae-toggle"><input type="checkbox" name="numbers.pips" {{#if form.numbers.pips}}checked{{/if}}><span>{{localize "DICER.Appearance.Numbers.Pips"}}</span></label>
+            <label class="dicer-ae-toggle" data-tooltip="{{localize "DICER.Appearance.Numbers.HiddenHint"}}"><input type="checkbox" name="numbers.hidden" {{#if form.numbers.hidden}}checked{{/if}}><span>{{localize "DICER.Appearance.Numbers.Hidden"}}</span></label>
           </div>
           <div class="dicer-field">
             <span>{{localize "DICER.Appearance.Numbers.Coin"}}</span>

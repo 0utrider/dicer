@@ -5,16 +5,21 @@
  *
  * Geometry (canonical interior frame): two spheres either side of the centre, each tested exactly
  * against the march segment (as eye.js). The frame comes from the camera, not from the die
- * (CAT_SETUP, run once before the march): dcCaF from the die's centre to the camera, dcCaR the
+ * (CAT_SETUP, run once before the march, which also straightens the ray: refracted, the eyes
+ * break at every facet edge and a d4 lying point up shows a pair on each of its faces): dcCaF from the die's centre to the camera, dcCaR the
  * screen's right, dcCaU the screen's up. On the front of a sphere the almond opening is cut
  * between two lid curves, leaning so the outer corners sit higher.
  *
  * - colors[0] the iris: lighter and yellower round the pupil, darker at the rim, fine radial fibres;
  *   partly lit from within, like eyeshine. colors[1] the lid line round the opening;
+ * - interior.coat (CAT_COATS): fur, mist, stripes, lapis or a cat's face, drawn over the whole die
+ *   behind the eyes. The face stays level with them, the others turn with the die;
  * - density: how wide the resting slit is;
  * - uCatLid closes the lids (a shut eye leaves its lid line), uCatPupil widens the pupil. Both are
  *   stepped by cat-eyes-motion.js and stay 0 with motion off.
  */
+import { Color } from 'three';
+import { CAT_COATS } from '../../../look/appearance.js';
 import { brighten } from './live.js';
 
 export const USES_NOISE = true; // dcNoise3
@@ -33,11 +38,17 @@ export const CAT = Object.freeze({
 
 const f = (x) => x.toFixed(4);
 
-/** Run once per fragment before the march: the viewer's frame in the die's canonical space. */
+/** Run once per fragment before the march: the straight line of sight, the viewer's frame in the die's canonical space, then the coat. */
 export const CAT_SETUP = [
+  // a coin's frame is squashed flat, which bends the eyes: they get an even one there, entered from outside it
+  'if ( uCatCoin > 0.5 ) { dcIs = vec3( dcIs.x ); dcIo = vLocalPos * dcIs; }',
+  'dcIdv = normalize( vLocalPos - vLocalCam ) * dcIs;',
+  'dcIrd = dcIdv / ( dcIdl = length( dcIdv ) );',
+  'if ( uCatCoin > 0.5 ) { dcIo -= dcIrd * 2.0; dcIdl = 1000.0; }',
   'dcCaF = normalize( vLocalCam * dcIs );',
   'dcCaU = normalize( cross( dcCaF, transpose( dcRm ) * vec3( viewMatrix[ 0 ][ 0 ], viewMatrix[ 1 ][ 0 ], viewMatrix[ 2 ][ 0 ] ) * dcIs ) );',
   'dcCaR = cross( dcCaU, dcCaF );',
+  'if ( uCatCoat > 0.5 ) {\n#ifdef DC_ENV\ndcRefracted = dcCaCoatAt( dcIo, dcIrd, dcRup * envMapIntensity );\n#else\ndcRefracted = dcCaCoatAt( dcIo, dcIrd, dcRup );\n#endif\n}',
 ];
 
 const BODY = /* glsl */ `
@@ -99,6 +110,60 @@ vec4 dcCaEye( vec3 s, vec3 rd, float side ) {
 	}
 	return vec4( min( col, vec3( 1.0 ) ), 1.0 ) * max( line, eye );
 }
+uniform float uCatCoat;
+uniform float uCatCoin;
+uniform vec3 uCatA;
+uniform vec3 uCatB;
+uniform vec3 uCatC;
+// fine hairs: noise stretched along one axis
+float dcCaHair( vec3 q ) { return 0.6 * dcNoise3( q * vec3( 46.0, 7.0, 46.0 ) ) + 0.4 * dcNoise3( q * vec3( 90.0, 13.0, 90.0 ) + 4.0 ); }
+// the coat, on the far side of the die behind the eyes. d: direction in the die's frame, v: the viewer's (right, up)
+vec3 dcCaCoat( vec3 d, vec2 v ) {
+	if ( uCatCoat < 1.5 ) { // short fur
+		float h = dcCaHair( d );
+		return mix( uCatA, uCatB, smoothstep( 0.35, 0.8, h ) );
+	}
+	if ( uCatCoat < 2.5 ) { // mist and stars
+		float n = dcFbm3( d * 2.6 + 3.0, 3 );
+		vec3 c = mix( uCatA, uCatB, smoothstep( 0.4, 0.68, n ) );
+		vec3 cell = floor( d * 15.0 );
+		float s = step( 0.955, dcHash13( cell + 2.0 ) );
+		return c + uCatC * s * exp( - 26.0 * dot( fract( d * 15.0 ) - 0.5, fract( d * 15.0 ) - 0.5 ) ) * 1.6;
+	}
+	if ( uCatCoat < 3.5 ) { // bold stripes that turn with the die
+		float w = d.y * 9.0 + 2.6 * dcNoise3( d * 2.6 ) + 1.1 * dcNoise3( d * 6.0 + 9.0 );
+		float s = smoothstep( - 0.12, 0.3, sin( w * 1.9 ) );
+		return mix( uCatA, uCatB, s ) * ( 0.72 + 0.5 * dcCaHair( d ) );
+	}
+	if ( uCatCoat < 4.5 ) { // lapis with gold veins and flecks
+		float n = dcFbm3( d * 3.4 + 1.0, 3 );
+		vec3 c = mix( uCatA, uCatB, smoothstep( 0.35, 0.7, n ) );
+		float vein = 1.0 - smoothstep( 0.0, 0.028, abs( dcFbm3( d * 1.5 + 8.0, 3 ) - 0.5 ) );
+		float fleck = smoothstep( 0.86, 0.92, dcNoise3( d * 24.0 ) );
+		return mix( c, uCatC, clamp( vein + fleck, 0.0, 1.0 ) );
+	}
+	// ginger and white, level with the eyes: tabby marks on the brow, a white blaze and muzzle
+	vec3 q = vec3( v.x, v.y, 0.3 );
+	float h = dcCaHair( q );
+	float wob = 0.07 * ( dcNoise3( q * 7.0 ) - 0.5 );
+	float fan = v.x / ( 0.55 + 0.75 * max( v.y, 0.0 ) );
+	float brow = smoothstep( 0.05, 0.4, sin( fan * 24.0 + 9.0 * wob ) ) * smoothstep( 0.18, 0.42, v.y );
+	float cheek = smoothstep( 0.1, 0.5, sin( ( v.y - 0.45 * abs( v.x ) ) * 21.0 + 16.0 * wob ) ) * smoothstep( 0.52, 0.74, abs( v.x ) );
+	vec3 c = mix( uCatA, uCatB, 0.85 * max( brow, cheek ) );
+	float wide = mix( 0.085, 0.62, smoothstep( 0.08, - 0.42, v.y ) ) * ( 1.0 - smoothstep( 0.3, 0.72, v.y ) );
+	float white = 1.0 - smoothstep( - 0.03, 0.05, abs( v.x ) + wob - wide );
+	c = mix( c, uCatC, white );
+	vec2 ns = vec2( abs( v.x ), v.y + 0.47 );
+	float nose = min( 0.1 - ns.x - 0.9 * max( - ns.y, 0.0 ), 0.055 - ns.y );
+	c = mix( c, vec3( 0.86, 0.36, 0.34 ), smoothstep( 0.0, 0.03, nose ) );
+	return c * ( 0.74 + 0.46 * h );
+}
+// the coat where the line of sight leaves the die's sphere, lit from above
+vec3 dcCaCoatAt( vec3 o, vec3 rd, vec3 light ) {
+	float b = dot( o, rd );
+	vec3 d = normalize( o + rd * ( - b + sqrt( max( b * b - dot( o, o ) + 1.0, 0.0 ) ) ) );
+	return min( dcCaCoat( d * 1.5, 1.7 * vec2( dot( d, dcCaR ), dot( d, dcCaU ) ) ) * ( light * 0.65 + 0.3 ), vec3( 1.0 ) );
+}
 vec4 dcInterior( vec3 p, vec3 rd, float dt ) {
 	vec4 acc = vec4( 0.0 );
 	float r = DC_CA_R * uCatFit;
@@ -122,10 +187,12 @@ vec4 dcInterior( vec3 p, vec3 rd, float dt ) {
  * @param {boolean} [live] insideMotion: the inside flare brightens the eyes (live.js brighten)
  * @returns {{ body: string, uniforms: object, setup: string[] }}
  */
-export function catEyesInside(_a, live = false) {
+export function catEyesInside(a, live = false) {
+  const { coat, coatColors = [] } = a?.interior ?? {};
+  const col = (i) => ({ value: new Color(coatColors[i] ?? '#000000') });
   return {
     body: live ? brighten(BODY, 'Ca') : BODY,
-    uniforms: { uCatLid: { value: 0 }, uCatPupil: { value: 0 }, uCatFit: { value: 1 } },
+    uniforms: { uCatLid: { value: 0 }, uCatPupil: { value: 0 }, uCatFit: { value: 1 }, uCatCoin: { value: 0 }, uCatCoat: { value: Object.keys(CAT_COATS).indexOf(coat) + 1 }, uCatA: col(0), uCatB: col(1), uCatC: col(2) },
     setup: CAT_SETUP,
   };
 }

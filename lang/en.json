@@ -955,6 +955,10 @@
         "Extra": "Also suspended",
         "ExtraColor": "Suspended colour",
         "ExtraDensity": "Suspended amount",
+        "Coat": "Coat",
+        "CoatColor": "Coat colour",
+        "CoatColor2": "Coat markings",
+        "CoatColor3": "Coat accent",
         "ResinOnly": "Only clear resin dice have an inside. Choose Clear resin under Body to add one."
       },
       "InsideType": {
@@ -973,6 +977,14 @@
         "storm": "Storm",
         "frost": "Frost",
         "cat-eyes": "Cat eyes"
+      },
+      "Coat": {
+        "none": "None",
+        "fur": "Fur",
+        "mist": "Mist and stars",
+        "stripes": "Stripes",
+        "lapis": "Lapis and gold",
+        "face": "Cat face"
       },
       "Extra": {
         "none": "Nothing",
@@ -1014,6 +1026,8 @@
         "FumbleIcon": "Icon on the 1",
         "IconsHint": "Only d20s show icons; every other die keeps its numbers.",
         "Pips": "Pips on the d6",
+        "Hidden": "No numbers",
+        "HiddenHint": "The dice show no numbers. The result is still in the chat message.",
         "Coin": "Coin faces",
         "Font": "Font",
         "Family": "Font on this computer",
@@ -1053,7 +1067,8 @@
         "skull": "Skull",
         "broken-shield": "Broken shield",
         "heart": "Heart",
-        "flame": "Flame"
+        "flame": "Flame",
+        "dicer": "Dicer cat"
       },
       "FontKind": {
         "serif": "Serif",

@@ -1,4 +1,5 @@
 import { Color, Vector2, Vector3, Vector4 } from 'three';
+import { isIconOnly } from '../themes/icons.js';
 
 export const MAX_FACES = 20;
 export const LABEL_ROUGHNESS = 0.6;
@@ -10,6 +11,7 @@ export const STRIPS = Object.freeze({
 });
 export const DETAIL_DEFAULTS = Object.freeze({
   hollow: false,
+  noNumbers: false,
   glowColor: '#ffffff',
   glowIntensity: 0,
   strip: 'body',
@@ -89,6 +91,7 @@ export function setFaceUniforms(uniforms, geometry) {
 export const DETAIL_PARS = /* glsl */ `
 uniform vec3 uDcHalo;
 uniform float uDcHollow;
+uniform vec4 uDcBare; // no numbers: the body colour that fills them, and the switch
 uniform vec4 uDcStrip;
 uniform vec3 uDcStripPBR;
 uniform float uDcStripWidth;
@@ -128,6 +131,11 @@ export const DETAIL_BEGIN = /* glsl */ `
 
 export const DETAIL_MASK = /* glsl */ `
 	dcMask *= 1.0 - uDcHollow * smoothstep( - 0.1, 0.1, diceLabel() );
+	if ( uDcBare.a > 0.5 ) {
+		dcTexel.rgb = mix( dcTexel.rgb, uDcBare.rgb, smoothstep( - 0.3, 0.0, diceLabelOutline() ) );
+		diffuseColor.rgb = dcTexel.rgb;
+		dcMask = 0.0;
+	}
 `;
 
 export const DETAIL_COLOR = /* glsl */ `
@@ -170,15 +178,17 @@ const colour = (v, d) => {
   }
 };
 
-export function detailUniforms(settings = {}, lift = NO_LIFT) {
+export function detailUniforms(settings = {}, lift = NO_LIFT, background = '#000000') {
   const s = { ...DETAIL_DEFAULTS, ...settings };
   const strip = Object.hasOwn(STRIPS, s.strip) ? s.strip : 'body';
   const halo = colour(s.glowColor, '#ffffff').multiplyScalar(pct(s.glowIntensity, 0));
   const edge = colour(s.stripColor, '#ffffff');
   const on = strip !== 'body';
+  const bare = colour(background, '#000000');
   return {
     uDcHalo: new Vector3(halo.r, halo.g, halo.b),
     uDcHollow: s.hollow === true ? 1 : 0,
+    uDcBare: new Vector4(bare.r, bare.g, bare.b, s.noNumbers === true ? 1 : 0),
     uDcStrip: new Vector4(edge.r, edge.g, edge.b, on ? pct(s.stripStrength, 100) : 0),
     uDcStripPBR: new Vector3(...STRIPS[strip]),
     uDcStripWidth: on ? STRIP_WIDTH_MAX * pct(s.stripWidth, 10) : 0,
@@ -186,9 +196,11 @@ export function detailUniforms(settings = {}, lift = NO_LIFT) {
   };
 }
 
-export function applyDetailSettings(mat, settings, type = null) {
+export function applyDetailSettings(mat, settings, type = null, appearance = null) {
+  // the d20 of an icons-only system has blank labels already: masking would hide its icon too
+  const noNumbers = settings.noNumbers === true && !isIconOnly(appearance?.system);
   const u = (mat.userData.uniforms ??= {});
-  for (const [name, value] of Object.entries(detailUniforms(settings, LIFT[type] ?? NO_LIFT)))
+  for (const [name, value] of Object.entries(detailUniforms({ ...settings, noNumbers }, LIFT[type] ?? NO_LIFT, appearance?.background)))
     u[name] = { value };
   u.uDcFaces ??= { value: Array.from({ length: MAX_FACES }, () => new Vector3(0, 1, 0)) };
   u.uDcFaceCount ??= { value: 0 };
@@ -209,6 +221,7 @@ export function addDetailSettings(material, L, V) {
   material.addSettingSeparator({ name: L('Section.numbers') });
   material.addSettingHTML({ name: hint(V('HollowHint')) });
   material.addSettingBoolean({ id: 'hollow', name: V('Hollow'), defaultValue: d.hollow });
+  material.addSettingBoolean({ id: 'noNumbers', name: L('Numbers.Hidden'), defaultValue: d.noNumbers });
   material.addSettingSeparator({ name: L('Section.glow') });
   material.addSettingHTML({ name: hint(L('Glow.Hint')) });
   material.addSettingColor({ id: 'glowColor', name: L('Glow.Color'), defaultValue: d.glowColor });
@@ -263,6 +276,7 @@ export function detailSettingsOf(a, readable, stripOn) {
     glowIntensity: Math.round(100 * HALO_GLOW * readable.glow),
   };
   if (a.numbers.fill === 'outline') out.hollow = true;
+  if (a.numbers.hidden) out.noNumbers = true;
   if (stripOn) {
     const s = a.edges.strip;
     out.strip = s.style;
